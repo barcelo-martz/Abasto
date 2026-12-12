@@ -12,7 +12,15 @@ public interface IAbastoDbContext
     DbSet<TokenUsuario> TokensUsuario { get; }
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<ParametroSistema> ParametrosSistema { get; }
+    DbSet<HorarioFarmacia> HorariosFarmacia { get; }
     DbSet<Farmacia> Farmacias { get; }
     DbSet<Almacen> Almacenes { get; }
+    DbSet<Categoria> Categorias { get; }
+    DbSet<PrincipioActivo> PrincipiosActivos { get; }
+    DbSet<Producto> Productos { get; }
+    DbSet<ProductoPrincipioActivo> ProductosPrincipiosActivos { get; }
+    DbSet<GuiaProducto> GuiasProducto { get; }
+    DbSet<Inventario> Inventarios { get; }
+    DbSet<AlternativaProducto> AlternativasProducto { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
