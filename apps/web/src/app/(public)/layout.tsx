@@ -32,7 +32,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   return (
     <>
       <Header />
-      <main className="mx-auto pb-24 pt-10 lg:pb-10">{children}</main>
+      <main className="mx-auto pb-24 pt-16 lg:pb-10">{children}</main>
       <Footer />
       <MobileTabBar items={items} linkComponent={Link} position="fixed" className="lg:hidden" />
     </>
