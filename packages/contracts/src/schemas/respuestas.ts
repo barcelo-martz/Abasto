@@ -70,5 +70,13 @@ export const usuarioAdminDtoSchema = z.object({
   farmaciaId: idOpcional,
   almacenId: idOpcional,
   municipioId: idOpcional,
+  farmaciaNombre: z.string().nullable(),
+  almacenNombre: z.string().nullable(),
+  municipioNombre: z.string().nullable(),
+  telefono: z.string().nullable(),
+  carnetIdentidad: z.string().nullable(),
+  provinciaId: idOpcional,
+  direccion: z.string().nullable(),
+  ultimoAccesoEn: fechaIso.nullable(),
 });
 export type UsuarioAdminDto = z.infer<typeof usuarioAdminDtoSchema>;
