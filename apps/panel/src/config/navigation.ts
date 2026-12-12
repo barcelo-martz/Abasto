@@ -16,11 +16,5 @@ export const MENU_POR_ROL: Partial<
   ADMINISTRADOR: [
     { href: "/admin", texto: "Dashboard General", icon: "dashboard" },
     { href: "/admin/usuarios", texto: "Gestion de Usuarios", icon: "manage_accounts" },
-    { href: "/admin/medicamentos", texto: "Catalogo de Medicamentos", icon: "pill" },
-    { href: "/admin/farmacias", texto: "Red de Farmacias", icon: "local_pharmacy" },
-    { href: "/admin/parametros", texto: "Parametros Normativos", icon: "settings" },
-    { href: "/admin/alertas", texto: "Centro de Alertas", icon: "notifications" },
-    { href: "/admin/auditoria-seguridad", texto: "Auditoria y Seguridad", icon: "security" },
-    { href: "/admin/configuracion", texto: "Configuración del Sistema", icon: "settings" },
   ],
 };
