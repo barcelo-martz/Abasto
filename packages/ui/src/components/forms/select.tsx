@@ -74,7 +74,7 @@ export function Select({
                 key={o.value}
                 value={o.value}
                 disabled={o.disabled}
-                className="flex cursor-pointer select-none items-center gap-3 rounded-xl px-3 py-2.5 outline-none data-[disabled]:opacity-40 data-[highlighted]:bg-surface-container-low data-[state=checked]:bg-secondary-container/30"
+                className="flex cursor-pointer select-none items-center gap-3 rounded-xl px-3 py-2.5 font-body-md text-body-md text-on-surface outline-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40 data-[highlighted]:bg-surface-container-low data-[highlighted]:text-primary data-[state=checked]:bg-secondary-container/30 data-[state=checked]:font-semibold data-[state=checked]:text-primary"
               >
                 {o.icon && <Icon name={o.icon} size={20} className="text-secondary" />}
                 <span className="min-w-0 flex-1">

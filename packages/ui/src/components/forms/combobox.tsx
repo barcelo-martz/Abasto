@@ -1,5 +1,12 @@
 "use client";
-import { useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useId,
+  useMemo,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { cn } from "../../lib/cn";
 import { Icon } from "../icon";
 import { fieldShell, type FieldState } from "./input";
@@ -16,8 +23,13 @@ export interface ComboboxProps {
   options: ComboboxOption[];
   value?: string | null;
   onValueChange?: (value: string | null) => void;
+  inputValue?: string;
+  onInputValueChange?: (value: string) => void;
   placeholder?: string;
   emptyText?: string;
+  filterOptions?: boolean;
+  loading?: boolean;
+  compact?: boolean;
   state?: FieldState;
   disabled?: boolean;
   id?: string;
@@ -34,8 +46,13 @@ export function Combobox({
   options,
   value,
   onValueChange,
+  inputValue,
+  onInputValueChange,
   placeholder = "Buscar…",
   emptyText = "Sin coincidencias",
+  filterOptions = true,
+  loading = false,
+  compact = false,
   state,
   disabled,
   id,
@@ -44,18 +61,26 @@ export function Combobox({
   const f = useFieldContext();
   const listId = useId();
   const selected = options.find((o) => o.value === value);
-  const [query, setQuery] = useState("");
+  const [internalQuery, setInternalQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const query = inputValue ?? internalQuery;
+  const setQuery = (next: string) => {
+    if (inputValue === undefined) setInternalQuery(next);
+    onInputValueChange?.(next);
+  };
   const st: FieldState = state ?? (f?.invalid ? "error" : "default");
   const filtered = useMemo(
-    () => (query ? options.filter((o) => norm(o.label).includes(norm(query))) : options),
-    [options, query],
+    () =>
+      !filterOptions || !query
+        ? options
+        : options.filter((o) => norm(o.label).includes(norm(query))),
+    [filterOptions, options, query],
   );
 
   const pick = (o: ComboboxOption) => {
     onValueChange?.(o.value);
-    setQuery("");
+    if (inputValue === undefined) setQuery("");
     setOpen(false);
   };
   const key = (e: KeyboardEvent) => {
@@ -74,21 +99,31 @@ export function Combobox({
 
   return (
     <div className={cn("relative w-full", className)}>
-      <div className={cn(fieldShell({ state: st, disabled: !!(disabled ?? f?.disabled) }))}>
-        <Icon name="search" className="ml-space-md text-outline" />
+      <div
+        className={cn(
+          fieldShell({ state: st, disabled: !!(disabled ?? f?.disabled) }),
+          compact && "min-h-0 rounded-lg shadow-none",
+        )}
+      >
+        <Icon
+          name="search"
+          size={compact ? 18 : 20}
+          className={compact ? "ml-2 shrink-0 text-outline" : "ml-space-md text-outline"}
+        />
         <input
           id={id ?? f?.id}
           role="combobox"
           aria-expanded={open}
           aria-controls={listId}
           aria-autocomplete="list"
+          aria-busy={loading || undefined}
           aria-activedescendant={open && filtered[active] ? `${listId}-${active}` : undefined}
           aria-describedby={f?.describedBy}
           disabled={disabled ?? f?.disabled}
           value={open ? query : (selected?.label ?? "")}
           placeholder={selected?.label ?? placeholder}
-          onChange={(e) => {
-            setQuery(e.target.value);
+          onChange={(event: ChangeEvent<HTMLInputElement>) => {
+            setQuery(event.target.value);
             setActive(0);
             setOpen(true);
           }}
@@ -96,36 +131,61 @@ export function Combobox({
           onBlur={() =>
             setTimeout(() => {
               setOpen(false);
-              setQuery("");
+              if (inputValue === undefined) setQuery("");
             }, 120)
           }
           onKeyDown={key}
-          className="h-12 w-full min-w-0 border-0 bg-transparent px-space-sm font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none"
+          className={cn(
+            "w-full min-w-0 border-0 bg-transparent text-on-surface placeholder:text-outline focus:outline-none",
+            compact
+              ? "h-9 px-2 font-label-md text-label-md"
+              : "h-12 px-space-sm font-body-md text-body-md",
+          )}
         />
         {selected && (
           <button
             type="button"
             aria-label="Limpiar selección"
-            onClick={() => onValueChange?.(null)}
-            className="mr-1 flex h-9 w-9 items-center justify-center rounded-lg text-outline hover:text-primary"
+            onClick={() => {
+              onValueChange?.(null);
+              setQuery("");
+            }}
+            className={cn(
+              "mr-1 flex items-center justify-center rounded-lg text-outline hover:text-primary",
+              compact ? "h-7 w-7" : "h-9 w-9",
+            )}
           >
             <Icon name="close" size={18} />
           </button>
         )}
-        <Icon
-          name="expand_more"
-          className={cn("mr-3 text-outline transition-transform", open && "rotate-180")}
-        />
+        {loading ? (
+          <Icon
+            name="progress_activity"
+            className={cn("mr-3 animate-spin text-secondary", compact && "mr-2")}
+          />
+        ) : (
+          <Icon
+            name="expand_more"
+            className={cn(
+              "mr-3 text-outline transition-transform",
+              compact && "mr-2",
+              open && "rotate-180",
+            )}
+          />
+        )}
       </div>
       {open && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute inset-x-0 top-full z-popover mt-2 max-h-64 animate-fade-in overflow-auto rounded-2xl bg-surface-container-lowest p-1.5 shadow-overlay"
+          className={cn(
+            "absolute inset-x-0 top-full z-popover mt-2 max-h-64 animate-fade-in overflow-auto rounded-2xl bg-surface-container-lowest p-1.5 shadow-overlay",
+            compact && "max-h-72",
+          )}
         >
           {filtered.length === 0 && (
             <li className="px-3 py-3 text-center font-body-sm text-body-sm text-on-surface-variant">
-              {emptyText}
+              {loading ? "Buscando medicamentos…" : emptyText}
             </li>
           )}
           {filtered.map((o, i) => (
@@ -140,7 +200,8 @@ export function Combobox({
               }}
               onMouseEnter={() => setActive(i)}
               className={cn(
-                "flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5",
+                "flex cursor-pointer items-center gap-3 rounded-xl px-3",
+                compact ? "py-2" : "py-2.5",
                 i === active && "bg-surface-container-low",
                 o.value === value && "bg-secondary-container/30",
               )}
