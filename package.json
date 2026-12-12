@@ -13,7 +13,7 @@
     "db:reset": "docker compose -f infra/docker-compose.yml down -v && docker compose -f infra/docker-compose.yml up -d",
     "api:build": "dotnet build apps/api/Abasto.slnx",
     "api:dev": "dotnet watch run --project apps/api/src/Abasto.Api",
-    "api:test": "dotnet test apps/api/Abasto.slnx",
+    "api:test": "dotnet test apps/api/Abasto.slnx -c Release",
     "api:format": "dotnet format apps/api/Abasto.slnx",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
