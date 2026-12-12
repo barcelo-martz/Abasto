@@ -11,10 +11,26 @@ export interface Crumb {
 export interface BreadcrumbsProps {
   items: Crumb[];
   linkComponent?: ElementType;
+  tone?: "light" | "dark";
   className?: string;
 }
 
-export function Breadcrumbs({ items, linkComponent, className }: BreadcrumbsProps) {
+export function Breadcrumbs({ items, linkComponent, tone = "light", className }: BreadcrumbsProps) {
+  const colors =
+    tone === "dark"
+      ? {
+          link: "text-on-primary-container hover:text-on-primary",
+          current: "font-bold text-on-primary",
+          text: "text-on-primary-container",
+          separator: "text-on-primary-container/60",
+        }
+      : {
+          link: "text-primary hover:text-secondary",
+          current: "font-bold text-primary",
+          text: "text-on-surface-variant",
+          separator: "text-outline",
+        };
+
   return (
     <nav aria-label="Ruta de navegación" className={className}>
       <ol className="flex flex-wrap items-center gap-1 font-label-sm text-label-sm">
@@ -26,19 +42,19 @@ export function Breadcrumbs({ items, linkComponent, className }: BreadcrumbsProp
                 <AppLink
                   href={c.href}
                   linkComponent={linkComponent}
-                  className="rounded text-on-surface-variant transition-colors hover:text-primary"
+                  className={cn("rounded transition-colors", colors.link)}
                 >
                   {c.label}
                 </AppLink>
               ) : (
                 <span
                   aria-current={last ? "page" : undefined}
-                  className={cn(last ? "font-bold text-primary" : "text-on-surface-variant")}
+                  className={last ? colors.current : colors.text}
                 >
                   {c.label}
                 </span>
               )}
-              {!last && <Icon name="chevron_right" size={16} className="text-outline" />}
+              {!last && <Icon name="chevron_right" size={16} className={colors.separator} />}
             </li>
           );
         })}
