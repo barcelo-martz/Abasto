@@ -1,11 +1,16 @@
 "use client";
 
 import { RUTAS } from "@/config/routes";
+import { api } from "@/lib/api";
+import { MedicineAutocomplete } from "@/features/catalog";
+import { useQuery } from "@tanstack/react-query";
 import { buttonVariants, cn, Icon, Select } from "@abasto/ui";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
-import { useId } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import type { TerritorioOpcion } from "../types";
+
+const TODOS_MUNICIPIOS = "todos";
 
 export interface HeroSearchFormProps {
   territorios: TerritorioOpcion[];
@@ -17,14 +22,46 @@ export function HeroSearchForm({ territorios, className }: HeroSearchFormProps) 
   const router = useRouter();
   const idProducto = useId();
   const idTerritorio = useId();
-  const { register, control, handleSubmit } = useForm({
-    defaultValues: { consulta: "", territorio: territorios[0]?.value ?? "" },
+  const { control, handleSubmit } = useForm({
+    defaultValues: {
+      territorio: territorios[0]?.value || TODOS_MUNICIPIOS,
+    },
   });
+  const [consulta, setConsulta] = useState("");
+  const [consultaEnviada, setConsultaEnviada] = useState("");
+  const [productoId, setProductoId] = useState<string | null>(null);
+  const consultaActual = consulta.trim();
+  const productosQuery = useQuery({
+    queryKey: ["catalogo", "productos", consultaEnviada],
+    queryFn: ({ signal }) =>
+      api.catalogo.buscarProductos(
+        { consulta: consultaEnviada, pagina: 1, tamanoPagina: 20 },
+        { signal },
+      ),
+    enabled: consultaEnviada.length >= 2,
+  });
+  const productos = useMemo(
+    () =>
+      consultaActual === consultaEnviada && consultaActual.length >= 2
+        ? (productosQuery.data?.items ?? [])
+        : [],
+    [consultaActual, consultaEnviada, productosQuery.data],
+  );
+  const productoSeleccionado = productos.find((product) => product.id === productoId);
 
-  function buscar(datos: { consulta: string; territorio: string }) {
+  useEffect(() => {
+    const timer = window.setTimeout(() => setConsultaEnviada(consultaActual), 250);
+    return () => window.clearTimeout(timer);
+  }, [consultaActual]);
+
+  function buscar(datos: { territorio: string }) {
     const params = new URLSearchParams();
-    if (datos.consulta.trim()) params.set("q", datos.consulta.trim());
-    if (datos.territorio) params.set("municipio", datos.territorio);
+    const termino = productoSeleccionado
+      ? [productoSeleccionado.nombre, productoSeleccionado.concentracion].filter(Boolean).join(" ")
+      : consultaActual;
+    if (termino) params.set("q", termino);
+    if (productoSeleccionado) params.set("productoId", productoSeleccionado.id);
+    if (datos.territorio !== TODOS_MUNICIPIOS) params.set("municipio", datos.territorio);
     const query = params.toString();
     router.push(query ? `${RUTAS.buscar}?${query}` : RUTAS.buscar);
   }
@@ -49,13 +86,25 @@ export function HeroSearchForm({ territorios, className }: HeroSearchFormProps) 
             >
               Medicamento o principio activo
             </label>
-            <input
-              {...register("consulta")}
+            <MedicineAutocomplete
               id={idProducto}
-              type="search"
-              placeholder="Escribe un medicamento o principio activo…"
-              autoComplete="off"
-              className="w-full truncate bg-transparent font-label-md text-label-md font-semibold text-primary outline-none placeholder:text-outline/70"
+              products={productos}
+              selectedProductId={productoSeleccionado?.id ?? null}
+              query={consulta}
+              onQueryChange={(value) => {
+                setConsulta(value);
+                setProductoId(null);
+              }}
+              onSelectProduct={setProductoId}
+              loading={productosQuery.isFetching || consultaActual !== consultaEnviada}
+              placeholder="Nombre, principio activo o concentración…"
+              emptyText={
+                consultaActual.length < 2
+                  ? "Escribe al menos 2 caracteres"
+                  : "No se encontraron medicamentos"
+              }
+              compact
+              className="mt-0.5 [&>div:first-child]:bg-transparent [&>div:first-child]:shadow-none [&>div:first-child]:focus-within:ring-0"
             />
           </div>
         </div>
@@ -82,7 +131,7 @@ export function HeroSearchForm({ territorios, className }: HeroSearchFormProps) 
                   onBlur={field.onBlur}
                   placeholder="Todos los municipios"
                   options={territorios.map((territorio) => ({
-                    value: territorio.value,
+                    value: territorio.value || TODOS_MUNICIPIOS,
                     label: territorio.label,
                     icon: territorio.value ? "location_on" : "map",
                   }))}
