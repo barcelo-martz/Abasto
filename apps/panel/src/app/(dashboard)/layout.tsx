@@ -33,11 +33,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
 
     const area = AREA_POR_ROL[sesion.usuario.rol];
+    const subrutaAdmin = area === RUTAS.admin && pathname.startsWith(`${area}/`);
     if (area && pathname === "/") {
       router.replace(area);
       return;
     }
-    if (area && pathname !== area && pathname !== "/" && pathname !== RUTAS.perfil) {
+    if (
+      area &&
+      pathname !== area &&
+      pathname !== "/" &&
+      pathname !== RUTAS.perfil &&
+      !subrutaAdmin
+    ) {
       router.replace(area);
     }
   }, [pathname, router]);
@@ -47,7 +54,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (sesion.usuario.rol === "CIUDADANO") return null;
 
   const area = AREA_POR_ROL[sesion.usuario.rol];
-  if (area && pathname !== area && pathname !== RUTAS.perfil) return null;
+  const subrutaAdmin = area === RUTAS.admin && pathname.startsWith(`${area}/`);
+  if (area && pathname !== area && pathname !== RUTAS.perfil && !subrutaAdmin) return null;
 
   const menu = MENU_POR_ROL[sesion.usuario.rol] ?? [];
   const presetKey: SidebarPresetKey =
@@ -83,7 +91,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 label: item.texto,
                 href: item.href,
                 icon: item.icon,
-                active: pathname === item.href,
+                active:
+                  pathname === item.href ||
+                  (item.href !== area && pathname.startsWith(`${item.href}/`)),
               })),
             },
           ]}
