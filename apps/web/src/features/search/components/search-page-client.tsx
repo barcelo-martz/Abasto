@@ -55,6 +55,7 @@ export function SearchPageClient({
         : [],
     [consultaActual, consultaEnviada, productosQuery.data],
   );
+  const aproximada = productos.length > 0 && (productosQuery.data?.aproximada ?? false);
   useEffect(() => {
     const timer = window.setTimeout(() => setConsultaEnviada(consultaActual), 250);
     return () => window.clearTimeout(timer);
@@ -78,7 +79,8 @@ export function SearchPageClient({
   const municipio = municipios.find((item) => item.id === municipioId);
   const productoIdSeleccionado = productos.some((producto) => producto.id === productoId)
     ? productoId
-    : initialQuery?.trim() && consultaActual === consultaInicial
+    : // Un nombre solo parecido puede ser otro medicamento: lo elige la persona
+      !aproximada && initialQuery?.trim() && consultaActual === consultaInicial
       ? (productos[0]?.id ?? null)
       : null;
   const productoSeleccionado = productos.find((producto) => producto.id === productoIdSeleccionado);
@@ -166,6 +168,7 @@ export function SearchPageClient({
         searchFailed={productosQuery.isError && consultaActual === consultaEnviada}
         productsLoading={productosQuery.isFetching || consultaActual !== consultaEnviada}
         products={productos}
+        approximate={aproximada}
         selectedProductId={productoIdSeleccionado}
         onQueryChange={(value) => {
           setQuery(value);
@@ -216,7 +219,7 @@ export function SearchPageClient({
           setPaginaDisponibilidad(1);
         }}
       />
-      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-start gap-8 px-6 py-8 lg:grid-cols-12 lg:px-12">
+      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-start gap-8 px-margin-mobile py-8 md:px-margin lg:grid-cols-12 lg:px-margin-desktop">
         <PharmacyResults
           items={farmacias}
           unit={productoSeleccionado?.unidadInventario}

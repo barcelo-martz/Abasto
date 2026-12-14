@@ -1,6 +1,6 @@
 import type { ProductoResumenDto } from "@abasto/contracts";
 import { RUTAS } from "@/config/routes";
-import { AlertCard, EmptyState, MedicineCard, Pagination, Spinner } from "@abasto/ui";
+import { AlertCard, EmptyState, MedicineCard, Pagination, Reveal, Spinner } from "@abasto/ui";
 import Link from "next/link";
 
 interface MedicineCatalogGridProps {
@@ -70,45 +70,46 @@ export function MedicineCatalogGrid({
       )}
       {!loading && !error && medicines.length > 0 && (
         <>
-          <div className="grid grid-cols-1 gap-space-md md:grid-cols-2 xl:grid-cols-3">
-            {medicines.map((medicine) => {
+          <div className="grid grid-cols-1 gap-space-lg md:grid-cols-2 xl:grid-cols-3">
+            {medicines.map((medicine, index) => {
               const availability = medicine.farmaciasConExistencia;
               const presentation = [medicine.concentracion, medicine.presentacion]
                 .filter(Boolean)
                 .join(" · ");
 
               return (
-                <MedicineCard
-                  key={medicine.id}
-                  variant={availability > 0 ? "available" : "out"}
-                  name={medicine.nombre}
-                  presentation={presentation || "Presentación no especificada"}
-                  code={medicine.codigo}
-                  details={[
-                    { label: "Categoría", value: medicine.categoria },
-                    {
-                      label:
-                        medicine.principiosActivos.length === 1
-                          ? "Principio activo"
-                          : "Principios activos",
-                      value: medicine.principiosActivos.join(", ") || "No especificado",
-                    },
-                    {
-                      label: "Dispensación",
-                      value: medicine.requiereReceta ? "Requiere receta" : "No requiere receta",
-                    },
-                  ]}
-                  availabilityLabel={
-                    availability > 0
-                      ? `${availability} ${availability === 1 ? "farmacia" : "farmacias"} con existencia`
-                      : "Sin existencia reportada"
-                  }
-                  pharmacyCount={availability}
-                  ctaLabel="Ver ficha"
-                  ctaHref={RUTAS.guiaDetalle(medicine.id)}
-                  linkComponent={Link}
-                  className="min-h-[330px]"
-                />
+                <Reveal key={medicine.id} delay={(index % 3) * 80} className="flex">
+                  <MedicineCard
+                    variant={availability > 0 ? "available" : "out"}
+                    name={medicine.nombre}
+                    presentation={presentation || "Presentación no especificada"}
+                    code={medicine.codigo}
+                    details={[
+                      { label: "Categoría", value: medicine.categoria },
+                      {
+                        label:
+                          medicine.principiosActivos.length === 1
+                            ? "Principio activo"
+                            : "Principios activos",
+                        value: medicine.principiosActivos.join(", ") || "No especificado",
+                      },
+                      {
+                        label: "Dispensación",
+                        value: medicine.requiereReceta ? "Requiere receta" : "No requiere receta",
+                      },
+                    ]}
+                    availabilityLabel={
+                      availability > 0
+                        ? `${availability} ${availability === 1 ? "farmacia" : "farmacias"} con existencia`
+                        : "Sin existencia reportada"
+                    }
+                    pharmacyCount={availability}
+                    ctaLabel="Ver ficha"
+                    ctaHref={RUTAS.guiaDetalle(medicine.id)}
+                    linkComponent={Link}
+                    className="w-full"
+                  />
+                </Reveal>
               );
             })}
           </div>

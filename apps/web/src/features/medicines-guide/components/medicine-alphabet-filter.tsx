@@ -15,7 +15,7 @@ export function MedicineAlphabetFilter({
 }: MedicineAlphabetFilterProps) {
   return (
     <section className="w-full border-y border-outline-variant/30 bg-surface-container-lowest py-space-md">
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-space-sm px-margin-mobile lg:flex-row lg:items-center lg:px-margin-desktop">
+      <div className="mx-auto flex max-w-360 flex-col gap-space-sm px-margin-mobile lg:flex-row lg:items-center lg:px-margin-desktop">
         <div className="flex items-center gap-space-xs whitespace-nowrap">
           <Icon name="sort_by_alpha" size={20} className="text-secondary" />
           <span className="font-label-md text-label-md font-bold text-primary">Índice A-Z</span>

@@ -135,17 +135,15 @@ export function MedicineGuideCatalog({ initialQuery = "" }: { initialQuery?: str
         }}
       />
 
-      <section className="mx-auto flex w-full max-w-[1440px] flex-col gap-space-md px-margin-mobile py-space-xl lg:px-margin-desktop">
+      <section className="mx-auto flex w-full max-w-360 flex-col gap-space-md px-margin-mobile py-space-xl lg:px-margin-desktop">
         <div className="flex flex-col justify-between gap-space-md border-b border-outline-variant/30 pb-space-md lg:flex-row lg:items-end">
           <div className="flex flex-col gap-space-2xs">
-            <span className="font-label-sm text-label-sm font-bold uppercase tracking-wider text-secondary">
-              Información del catálogo
-            </span>
-            <h2 className="font-headline-lg text-headline-lg tracking-tight text-primary">
+            <h2 className="font-headline-lg text-headline-lg text-primary">
               {categoriaSeleccionada ?? "Medicamentos registrados"}
             </h2>
             <p className="font-body-sm text-body-sm text-on-surface-variant">
-              {visibleMedicines.length} resultados en esta selección
+              {visibleMedicines.length} {visibleMedicines.length === 1 ? "resultado" : "resultados"}{" "}
+              en esta selección
               {letraSeleccionada ? ` · letra ${letraSeleccionada}` : ""}
               {consultaAplicada ? ` · búsqueda: “${consultaAplicada}”` : ""}
             </p>
@@ -191,6 +189,15 @@ export function MedicineGuideCatalog({ initialQuery = "" }: { initialQuery?: str
           </div>
         </div>
 
+        {medicinesQuery.data?.aproximada && (
+          <Alert
+            tone="info"
+            icon="spellcheck"
+            title={`No encontramos «${consultaAplicada}»`}
+            description="Estos medicamentos tienen un nombre parecido. Comprueba que sea el que buscas."
+          />
+        )}
+
         {medicinesQuery.data && medicinesQuery.data.total > medicines.length && (
           <Alert
             tone="info"
@@ -216,25 +223,9 @@ export function MedicineGuideCatalog({ initialQuery = "" }: { initialQuery?: str
         />
       </section>
 
-      <section className="w-full bg-surface-container-high/60 py-space-xl">
-        <div className="mx-auto max-w-[1440px] px-margin-mobile lg:px-margin-desktop">
-          <div className="relative flex flex-col items-start gap-space-md overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-primary-container p-space-lg text-on-primary shadow-xl md:flex-row md:items-center">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-secondary text-on-secondary shadow-md">
-              <Icon name="clinical_notes" size={30} />
-            </span>
-            <div className="flex flex-col gap-1">
-              <h2 className="font-headline-md text-headline-md text-on-primary">
-                Información para una consulta responsable
-              </h2>
-              <p className="max-w-3xl font-body-md text-body-md leading-relaxed text-primary-fixed-dim">
-                La ficha muestra los datos disponibles en el catálogo. Las indicaciones no
-                sustituyen una evaluación profesional y la disponibilidad puede cambiar.
-              </p>
-            </div>
-          </div>
-          <div className="mt-space-md">
-            <MedicalDisclaimer />
-          </div>
+      <section className="w-full pb-space-3xl">
+        <div className="mx-auto max-w-360 px-margin-mobile md:px-margin lg:px-margin-desktop">
+          <MedicalDisclaimer />
         </div>
       </section>
     </main>

@@ -90,7 +90,7 @@ export function MedicineDetail({ id }: { id: string }) {
     <main className="w-full flex-1 bg-surface">
       <MedicineHero producto={producto} />
       <MedicineSummary producto={producto} />
-      <section className="mx-auto w-full max-w-[1440px] px-margin-mobile py-space-xl md:px-margin-desktop">
+      <section className="mx-auto w-full max-w-360 px-margin-mobile py-space-xl md:px-margin lg:px-margin-desktop">
         <MedicineTabBar
           activeTab={activeTab}
           pharmacyCount={producto.farmaciasConExistencia}

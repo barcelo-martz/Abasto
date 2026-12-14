@@ -8,6 +8,20 @@ export interface MedicineCategory {
   count: number;
 }
 
+/** Primera coincidencia por nombre; el catálogo no trae icono propio. */
+const ICONOS: [pattern: RegExp, icon: string][] = [
+  [/antibi|antimicro/i, "coronavirus"],
+  [/hipertens|cardio/i, "cardiology"],
+  [/analg|antipir|antiinfl/i, "healing"],
+  [/al[eé]rg/i, "allergy"],
+  [/diab/i, "glucose"],
+  [/diges|g[aá]str/i, "gastroenterology"],
+  [/respir|asma/i, "pulmonology"],
+];
+
+const categoryIcon = (name: string) =>
+  ICONOS.find(([pattern]) => pattern.test(name))?.[1] ?? "medication";
+
 interface MedicineCategoryCarouselProps {
   categories: MedicineCategory[];
   selected: string | null;
@@ -29,13 +43,10 @@ export function MedicineCategoryCarousel({
 
   return (
     <section className="w-full bg-surface-container-low py-space-xl">
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-space-md px-margin-mobile lg:px-margin-desktop">
+      <div className="mx-auto flex max-w-360 flex-col gap-space-md px-margin-mobile md:px-margin lg:px-margin-desktop">
         <div className="flex items-center justify-between gap-space-sm">
           <div>
-            <span className="font-label-sm text-label-sm font-bold uppercase tracking-wider text-secondary">
-              Clasificación del catálogo
-            </span>
-            <h2 className="font-headline-lg text-headline-lg tracking-tight text-primary">
+            <h2 className="font-headline-lg text-headline-lg text-primary">
               Explorar por categoría
             </h2>
           </div>
@@ -54,7 +65,7 @@ export function MedicineCategoryCarousel({
         </div>
         <div
           ref={track}
-          className="flex items-stretch gap-space-md overflow-x-auto pb-space-sm pt-space-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="no-scrollbar -mx-1 flex snap-x scroll-px-1 items-stretch gap-space-md overflow-x-auto px-1 pb-space-md pt-space-xs"
         >
           <CategoryCard
             name="Todas las categorías"
@@ -63,12 +74,12 @@ export function MedicineCategoryCarousel({
             selected={selected === null}
             onClick={() => onSelect(null)}
           />
-          {categories.map((category, index) => (
+          {categories.map((category) => (
             <CategoryCard
               key={category.name}
               name={category.name}
               count={category.count}
-              icon={["medication", "favorite", "respiratory", "healing"][index % 4]!}
+              icon={categoryIcon(category.name)}
               selected={selected === category.name}
               onClick={() => onSelect(category.name)}
             />
@@ -93,7 +104,7 @@ function ScrollButton({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-container-lowest text-on-surface shadow-sm transition-colors hover:bg-surface-container-high"
+      className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl bg-surface-container-lowest text-on-surface shadow-sm transition-colors hover:bg-surface-container-high"
     >
       <Icon name={icon} size={20} />
     </button>
@@ -118,10 +129,8 @@ function CategoryCard({
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`flex min-w-[240px] max-w-[240px] shrink-0 flex-col justify-between rounded-2xl p-space-md text-left transition-all hover:-translate-y-1 ${
-        selected
-          ? "bg-gradient-to-b from-secondary-container/30 to-surface-container-lowest shadow-md"
-          : "bg-surface-container-lowest shadow-sm hover:shadow-md"
+      className={`flex w-56 shrink-0 cursor-pointer snap-start flex-col rounded-2xl bg-surface-container-lowest p-space-md text-left transition-[box-shadow,translate] duration-300 ease-out-soft hover:-translate-y-1 hover:shadow-raised ${
+        selected ? "shadow-raised ring-2 ring-secondary" : "shadow-card"
       }`}
     >
       <span className="mb-space-sm flex items-center justify-between">
@@ -132,13 +141,10 @@ function CategoryCard({
         >
           <Icon name={icon} size={26} />
         </span>
-        <span className="rounded-full bg-secondary-container px-2 py-0.5 font-numeric-data text-label-sm font-bold text-on-secondary-container">
-          {count}
-        </span>
       </span>
       <span className="font-headline-sm text-headline-sm text-primary">{name}</span>
       <span className="mt-1 line-clamp-2 font-body-sm text-body-sm text-on-surface-variant">
-        {count} {count === 1 ? "medicamento" : "medicamentos"} registrados
+        {count} {count === 1 ? "medicamento registrado" : "medicamentos registrados"}
       </span>
     </button>
   );
