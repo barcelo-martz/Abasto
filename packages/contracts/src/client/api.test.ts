@@ -25,6 +25,7 @@ const paginaProductos = {
   pagina: 1,
   tamanoPagina: 20,
   totalPaginas: 1,
+  aproximada: false,
 };
 
 describe("API de catálogo", () => {
@@ -228,5 +229,249 @@ describe("API de administración", () => {
 
     expect(method).toBe("DELETE");
     expect(ruta).toBe("/api/admin/users/00000000-0000-0000-0000-000000000001");
+  });
+});
+
+describe("API de supervisión", () => {
+  const farmaciaId = "00000000-0000-0000-0000-0000000000f1";
+  const productoId = "00000000-0000-0000-0000-000000000001";
+
+  it("lee el stock del municipio sin indicar cuál", async () => {
+    let ruta = "";
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (input) => {
+          ruta = new URL(String(input)).pathname;
+          return Response.json({
+            municipio: "Centro Habana",
+            farmacias: [{ id: farmaciaId, codigo: "F-003", nombre: "Farmacia", estado: "ACTIVA" }],
+            productos: [
+              {
+                id: productoId,
+                codigo: "MED-0003",
+                nombre: "Amoxicilina",
+                concentracion: null,
+                categoria: "Antibióticos",
+                unidadInventario: "CAPSULA",
+              },
+            ],
+            existencias: [
+              {
+                farmaciaId,
+                productoId,
+                cantidad: 4,
+                cantidadVencida: 0,
+                minimo: 10,
+                maximo: null,
+                estadoDisponibilidad: "BAJO_STOCK",
+                nivelConfianza: "VERIFICADA",
+                ultimaActualizacionEn: "2026-12-01T15:00:00Z",
+              },
+            ],
+          });
+        },
+      }),
+    );
+
+    const stock = await api.supervision.stock();
+
+    expect(ruta).toBe("/api/panel/municipal-stock");
+    expect(stock.existencias[0]?.estadoDisponibilidad).toBe("BAJO_STOCK");
+  });
+
+  it("ajusta los límites de un producto en una farmacia", async () => {
+    let peticion: [unknown, RequestInit | undefined] | undefined;
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (url, init) => {
+          peticion = [url, init];
+          return Response.json({
+            farmaciaId,
+            productoId,
+            cantidad: 4,
+            cantidadVencida: 0,
+            minimo: 3,
+            maximo: null,
+            estadoDisponibilidad: "DISPONIBLE",
+            nivelConfianza: "VERIFICADA",
+            ultimaActualizacionEn: "2026-12-01T15:00:00Z",
+          });
+        },
+      }),
+    );
+
+    const existencia = await api.supervision.ajustarLimites(farmaciaId, productoId, {
+      minimo: 3,
+      maximo: null,
+    });
+
+    expect(peticion?.[0]).toBe(
+      `http://api/api/panel/municipal-stock/${farmaciaId}/products/${productoId}/limits`,
+    );
+    expect(peticion?.[1]).toMatchObject({ method: "PUT", body: '{"minimo":3,"maximo":null}' });
+    expect(existencia.estadoDisponibilidad).toBe("DISPONIBLE");
+  });
+});
+
+describe("API de existencias", () => {
+  const farmaciaId = "00000000-0000-0000-0000-0000000000f1";
+  const farmacia = { tipo: "farmacia", id: farmaciaId } as const;
+  const renglon = {
+    id: "00000000-0000-0000-0000-000000000011",
+    productoId: "00000000-0000-0000-0000-000000000001",
+    codigo: "MED-0003",
+    nombre: "Amoxicilina",
+    tipo: "MEDICAMENTO",
+    categoria: "Antibióticos",
+    formaFarmaceutica: "CAPSULA",
+    concentracion: "500 mg",
+    presentacion: null,
+    unidadInventario: "CAPSULA",
+    requiereReceta: true,
+    cantidad: 4,
+    cantidadVencida: 0,
+    precioUnitario: 5,
+    montoTotal: 20,
+    minimo: 10,
+    maximo: null,
+    estadoDisponibilidad: "BAJO_STOCK",
+    nivelConfianza: "VERIFICADA",
+    ultimaActualizacionEn: "2026-12-01T15:00:00Z",
+    ubicacion: "Estante A-01",
+    lotes: [
+      {
+        id: "00000000-0000-0000-0000-000000000021",
+        codigo: "L1",
+        fechaVencimiento: "2027-12-01",
+        cantidad: 4,
+        vencido: false,
+      },
+    ],
+  };
+
+  function preparar(respuesta: unknown) {
+    const peticiones: { url: URL; metodo?: string; cuerpo: unknown }[] = [];
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (input, init) => {
+          peticiones.push({
+            url: new URL(String(input)),
+            metodo: init?.method,
+            cuerpo: init?.body ? JSON.parse(String(init.body)) : undefined,
+          });
+          return new Response(JSON.stringify(respuesta), {
+            headers: { "Content-Type": "application/json" },
+          });
+        },
+      }),
+    );
+    return { api, peticiones };
+  }
+
+  it("lee el inventario con sus lotes", async () => {
+    const { api, peticiones } = preparar([renglon]);
+
+    const inventario = await api.existencias.listar(farmacia);
+
+    expect(inventario[0]?.lotes[0]?.fechaVencimiento).toBe("2027-12-01");
+    expect(peticiones[0]?.url.pathname).toBe(`/api/panel/pharmacy/${farmaciaId}/inventory`);
+  });
+
+  it("lee el inventario de un almacén en su propia ruta", async () => {
+    const { api, peticiones } = preparar([renglon]);
+    const id = "00000000-0000-0000-0000-0000000000a1";
+
+    const inventario = await api.existencias.listar({ tipo: "almacen", id });
+
+    expect(inventario[0]?.montoTotal).toBe(20);
+    expect(peticiones[0]?.url.pathname).toBe(`/api/panel/warehouse/${id}/inventory`);
+  });
+
+  it("registra y confirma una distribución", async () => {
+    const id = "00000000-0000-0000-0000-0000000000d1";
+    const lineaId = "00000000-0000-0000-0000-0000000000d2";
+    const { api, peticiones } = preparar({
+      id,
+      codigo: "D-000001",
+      estado: "EN_TRANSITO",
+      almacen: "Almacén Central",
+      farmaciaId,
+      farmacia: "Farmacia Línea",
+      montoTotal: 20,
+      registradaPor: "Carlos Rivera",
+      registradaEn: "2026-12-01T15:00:00Z",
+      confirmadaPor: null,
+      cerradaEn: null,
+      observaciones: null,
+      notaCierre: null,
+      lineas: [
+        {
+          id: lineaId,
+          productoId: renglon.productoId,
+          codigo: "MED-0003",
+          nombre: "Amoxicilina",
+          concentracion: "500 mg",
+          unidadInventario: "CAPSULA",
+          lote: "L-1",
+          fechaVencimiento: "2027-12-01",
+          cantidadEnviada: 4,
+          cantidadRecibida: null,
+          precioUnitario: 5,
+          montoTotal: 20,
+          precioFarmacia: null,
+        },
+      ],
+    });
+
+    await api.distribuciones.registrar({
+      idCliente: id,
+      farmaciaId,
+      lineas: [{ productoId: renglon.productoId, cantidad: 4 }],
+    });
+    await api.distribuciones.confirmar(id, { lineas: [{ lineaId, cantidadRecibida: 4 }] });
+
+    expect(peticiones.map(({ metodo, url }) => `${metodo} ${url.pathname}`)).toEqual([
+      "POST /api/panel/distributions",
+      `POST /api/panel/distributions/${id}/confirm`,
+    ]);
+  });
+
+  it("filtra el historial y omite los filtros vacíos", async () => {
+    const { api, peticiones } = preparar({
+      items: [],
+      total: 0,
+      pagina: 1,
+      tamanoPagina: 20,
+      totalPaginas: 0,
+    });
+
+    await api.existencias.movimientos(farmacia, {
+      tipo: "SALIDA_DISPENSACION",
+      inventarioId: undefined,
+    });
+
+    expect(peticiones[0]?.url.search).toBe("?tipo=SALIDA_DISPENSACION");
+  });
+
+  it("registra un movimiento con el identificador del cliente", async () => {
+    const { api, peticiones } = preparar(renglon);
+
+    await api.existencias.registrarMovimiento(farmacia, {
+      idCliente: "00000000-0000-0000-0000-0000000000aa",
+      productoId: renglon.productoId,
+      tipo: "SALIDA_DISPENSACION",
+      cantidad: 8,
+      loteId: renglon.lotes[0]?.id,
+    });
+
+    expect(peticiones[0]?.metodo).toBe("POST");
+    expect(peticiones[0]?.url.pathname).toMatch(/\/inventory\/movements$/);
+    expect(peticiones[0]?.cuerpo).toMatchObject({
+      idCliente: "00000000-0000-0000-0000-0000000000aa",
+      cantidad: 8,
+    });
   });
 });

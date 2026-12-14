@@ -33,7 +33,10 @@ export const productoResumenDtoSchema = z.object({
 });
 export type ProductoResumenDto = z.infer<typeof productoResumenDtoSchema>;
 
-export const paginaProductosSchema = paginaSchema(productoResumenDtoSchema);
+export const paginaProductosSchema = paginaSchema(productoResumenDtoSchema).safeExtend({
+  /** Nada coincidía con lo escrito y se devuelven nombres parecidos: hay que avisarlo. */
+  aproximada: z.boolean(),
+});
 export type PaginaProductosDto = z.infer<typeof paginaProductosSchema>;
 
 export const principioActivoProductoDtoSchema = z.object({
