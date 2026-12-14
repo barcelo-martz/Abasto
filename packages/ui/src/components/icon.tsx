@@ -30,7 +30,8 @@ export function Icon({ name, size = 20, filled, label, className, style, ...rest
       aria-label={label}
       aria-hidden={label ? undefined : true}
       className={cn(
-        "material-symbols-outlined inline-flex shrink-0 select-none items-center justify-center leading-none",
+        // overflow-hidden: si la fuente aún no cargó, el nombre del símbolo no invade el texto.
+        "material-symbols-outlined inline-flex shrink-0 select-none items-center justify-center overflow-hidden leading-none",
         className,
       )}
       style={s}

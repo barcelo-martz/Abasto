@@ -6,6 +6,7 @@ export interface SegmentedItem<T extends string = string> {
   value: T;
   label: string;
   icon?: string;
+  disabled?: boolean;
 }
 
 export interface SegmentedControlProps<T extends string = string> {
@@ -37,12 +38,13 @@ export function SegmentedControl<T extends string = string>({
             type="button"
             role="radio"
             aria-checked={active}
+            disabled={it.disabled}
             onClick={() => onValueChange(it.value)}
             className={cn(
-              "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-space-xs py-2 text-center font-label-md text-label-md transition-all duration-200",
+              "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-space-xs py-2 text-center font-label-md text-label-md transition-all duration-200 disabled:cursor-not-allowed",
               active
                 ? "bg-surface-container-lowest font-bold text-primary shadow-card-sm"
-                : "text-on-surface-variant hover:text-primary",
+                : "text-on-surface-variant enabled:hover:text-primary disabled:opacity-50",
             )}
           >
             {it.icon && <Icon name={it.icon} size={18} />}

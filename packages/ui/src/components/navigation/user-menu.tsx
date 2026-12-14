@@ -127,13 +127,12 @@ export function UserMenu({
           <div className="p-2">
             <Button
               variant="danger-soft"
-              size="sm"
-              className="ml-auto flex h-10 w-10 px-0"
+              fullWidth
+              leadingIcon="logout"
+              className="justify-start px-3"
               onClick={onSignOut}
-              aria-label="Cerrar sesión"
-              title="Cerrar sesión"
             >
-              <Icon name="logout" size={20} />
+              Cerrar sesión
             </Button>
           </div>
         </Popover.Content>

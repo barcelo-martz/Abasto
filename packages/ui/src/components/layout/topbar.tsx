@@ -15,7 +15,7 @@ export interface TopbarProps {
   breadcrumbs?: Crumb[];
   /** Selector de contexto/territorio (p. ej. <TerritorySelector/>). */
   context?: ReactNode;
-  /** Texto del trigger de búsqueda. */
+  /** Texto del trigger de búsqueda (solo se muestra con `onSearchClick`). */
   searchPlaceholder?: string;
   onSearchClick?: () => void;
   sync?: SyncChipProps;
@@ -52,7 +52,7 @@ export function Topbar({
   return (
     <header
       className={cn(
-        "sticky top-0 z-[var(--z-nav)] flex h-16 items-center gap-space-md bg-surface/80 px-margin-mobile shadow-bar backdrop-blur-xl lg:px-gutter-lg",
+        "sticky top-0 z-[var(--z-nav)] flex h-16 items-center gap-space-md border-b border-outline-variant/40 bg-surface-container-lowest/90 px-margin-mobile backdrop-blur-xl lg:px-gutter-lg",
         className,
       )}
     >
@@ -92,16 +92,18 @@ export function Topbar({
         </nav>
       )}
 
-      <button
-        type="button"
-        onClick={onSearchClick}
-        className="mx-auto hidden h-10 w-full max-w-md items-center gap-2 rounded-xl bg-surface-container-lowest px-space-sm text-outline shadow-card-sm transition-colors hover:text-on-surface-variant md:flex"
-      >
-        <Icon name="search" size={20} />
-        <span className="flex-1 truncate text-left font-body-sm text-body-sm">
-          {searchPlaceholder}
-        </span>
-      </button>
+      {onSearchClick && (
+        <button
+          type="button"
+          onClick={onSearchClick}
+          className="mx-auto hidden h-10 w-full max-w-md items-center gap-2 rounded-xl bg-surface-container-lowest px-space-sm text-outline shadow-card-sm transition-colors hover:text-on-surface-variant md:flex"
+        >
+          <Icon name="search" size={20} />
+          <span className="flex-1 truncate text-left font-body-sm text-body-sm">
+            {searchPlaceholder}
+          </span>
+        </button>
+      )}
 
       <div className="ml-auto flex items-center gap-space-xs">
         {sync && <SyncChip {...sync} />}

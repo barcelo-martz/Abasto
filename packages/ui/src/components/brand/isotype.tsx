@@ -11,11 +11,11 @@ export interface IsotypeProps extends Omit<
   size?: number;
 }
 
-export function Isotype({ size = 40, className, ...props }: IsotypeProps) {
+export function Isotype({ variant = "color", size = 40, className, ...props }: IsotypeProps) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/images/brand/isotipo.png"
+      src={variant === "color" ? "/images/brand/isotipo.png" : "/images/brand/isotipo-inverso.png"}
       alt=""
       aria-hidden="true"
       width={size}
