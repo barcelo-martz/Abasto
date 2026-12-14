@@ -1,40 +1,45 @@
 "use client";
 
-import { obtenerSesion } from "@/features/auth/session";
-import { Icon } from "@abasto/ui";
+import { ETIQUETA_ROL } from "@/config/navigation";
+import { useSesion } from "@/features/auth/session";
+import { PageHeader } from "@abasto/ui";
 
 export default function PerfilPage() {
-  const sesion = obtenerSesion();
+  const sesion = useSesion();
   if (!sesion) return null;
 
-  const nombre = `${sesion.usuario.nombres} ${sesion.usuario.apellidos}`.trim();
+  const { usuario } = sesion;
+  const nombre = `${usuario.nombres} ${usuario.apellidos}`.trim();
+  const datos = [
+    { etiqueta: "Nombre completo", valor: nombre },
+    { etiqueta: "Correo institucional", valor: usuario.correo },
+    { etiqueta: "Rol", valor: ETIQUETA_ROL[usuario.rol] },
+    { etiqueta: "Identificador de usuario", valor: usuario.id },
+  ];
 
   return (
-    <section className="mx-auto max-w-3xl rounded-2xl bg-surface-container-lowest p-space-xl shadow-card">
-      <div className="flex items-center gap-space-md">
-        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary text-on-primary">
-          <Icon name="person" size={32} />
-        </span>
-        <div>
-          <p className="font-label-sm text-label-sm uppercase tracking-wider text-secondary">
-            Perfil institucional
-          </p>
-          <h1 className="font-headline-lg text-headline-lg font-bold text-primary">{nombre}</h1>
-          <p className="font-body-md text-body-md text-on-surface-variant">
-            {sesion.usuario.correo}
-          </p>
-        </div>
-      </div>
-      <dl className="mt-space-xl grid grid-cols-1 gap-space-md rounded-xl bg-surface-container-low p-space-md sm:grid-cols-2">
-        <div>
-          <dt className="font-label-sm text-label-sm text-on-surface-variant">Rol</dt>
-          <dd className="mt-1 font-label-md text-label-md text-on-surface">{sesion.usuario.rol}</dd>
-        </div>
-        <div>
-          <dt className="font-label-sm text-label-sm text-on-surface-variant">Usuario</dt>
-          <dd className="mt-1 font-label-md text-label-md text-on-surface">{sesion.usuario.id}</dd>
-        </div>
-      </dl>
-    </section>
+    <div className="flex max-w-4xl flex-col gap-space-xl">
+      <PageHeader
+        title="Mi perfil"
+        description="Estos datos los gestiona un administrador. Si algo no es correcto, pídele que lo actualice."
+      />
+      <section className="rounded-2xl bg-surface-container-lowest p-space-lg shadow-card md:p-space-xl">
+        <dl className="divide-y divide-outline-variant/40">
+          {datos.map((dato) => (
+            <div
+              key={dato.etiqueta}
+              className="flex flex-col gap-1 py-space-md first:pt-0 last:pb-0 sm:flex-row sm:gap-space-lg"
+            >
+              <dt className="w-56 shrink-0 font-body-md text-body-md text-on-surface-variant">
+                {dato.etiqueta}
+              </dt>
+              <dd className="break-words font-body-md text-body-md font-semibold text-on-surface">
+                {dato.valor}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </div>
   );
 }
