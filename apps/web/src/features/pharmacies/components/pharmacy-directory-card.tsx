@@ -33,17 +33,13 @@ export function PharmacyDirectoryCard({
   return (
     <article
       onMouseEnter={onSelect}
-      className={`group relative flex flex-col gap-space-sm overflow-hidden rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm transition-all hover:shadow-md ${
+      className={`group relative flex flex-col gap-space-sm overflow-hidden animate-rise rounded-2xl bg-surface-container-lowest p-space-lg shadow-card transition-shadow duration-300 hover:shadow-raised ${
         selected ? "ring-2 ring-secondary" : ""
       }`}
     >
-      <span
-        aria-hidden="true"
-        className={`absolute inset-y-0 left-0 w-1.5 ${activa ? "bg-secondary" : "bg-outline"}`}
-      />
       <div className="flex items-start justify-between gap-space-sm">
         <div className="flex min-w-0 flex-col">
-          <span className="font-numeric-data text-label-sm font-semibold uppercase tracking-wider text-on-surface-variant">
+          <span className="font-body-sm text-body-sm text-on-surface-variant">
             {farmacia.codigo} · Farmacia{" "}
             {farmacia.tipoPropiedad === "ESTATAL" ? "estatal" : "privada"}
           </span>
@@ -71,7 +67,6 @@ export function PharmacyDirectoryCard({
           <Icon name="schedule" size={17} className="text-secondary" />
           {dias[diaActual()]}: {horarioTexto}
         </span>
-        <span className="text-outline-variant">•</span>
         <span>
           {farmacia.municipio}, {farmacia.provincia}
         </span>
@@ -99,7 +94,7 @@ export function PharmacyDirectoryCard({
           <Link
             href={RUTAS.farmacia(farmacia.id)}
             onClick={onSelect}
-            className="flex items-center gap-space-xs rounded-xl bg-gradient-to-r from-primary to-primary-container px-space-md py-space-xs font-label-md text-label-md text-on-primary shadow-sm transition-all hover:shadow"
+            className="flex items-center gap-space-xs rounded-xl bg-gradient-to-r from-primary to-primary-container min-h-11 px-space-md font-label-md text-label-md text-on-primary shadow-card-sm transition-all hover:-translate-y-0.5 hover:shadow-raised"
           >
             <Icon name="info" size={18} />
             Ver ficha
@@ -109,7 +104,7 @@ export function PharmacyDirectoryCard({
             target="_blank"
             rel="noreferrer"
             aria-label={`Cómo llegar a ${farmacia.nombre}`}
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface-container text-primary transition-colors hover:bg-surface-container-high"
+            className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-container text-primary transition-colors hover:bg-surface-container-high"
           >
             <Icon name="directions" size={18} />
           </a>

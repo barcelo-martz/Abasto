@@ -1,11 +1,10 @@
 "use client";
 
-import { RUTAS } from "@/config/routes";
+import { PageHero, PageHeroMap } from "@/components/layout/page-hero";
 import { api } from "@/lib/api";
 import type { EstadoUnidad, TipoPropiedadFarmacia } from "@abasto/contracts";
-import { AlertCard, Breadcrumbs, EmptyState, Icon, Pagination, Select, Spinner } from "@abasto/ui";
+import { AlertCard, EmptyState, Icon, Pagination, Select, Spinner } from "@abasto/ui";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { PharmacyDirectoryCard } from "./pharmacy-directory-card";
 import { PharmacyDirectoryMap } from "./pharmacy-directory-map";
@@ -100,57 +99,41 @@ export function PharmacyDirectory() {
 
   return (
     <main className=" w-full bg-surface">
-      <section className="w-full bg-surface-container-low/70 pb-space-lg shadow-sm backdrop-blur-md">
-        <div className="mx-auto flex max-w-360 flex-col gap-space-md px-margin-mobile pt-space-md md:px-margin-desktop">
-          <Breadcrumbs
-            items={[{ label: "Inicio", href: RUTAS.inicio }, { label: "Directorio de Farmacias" }]}
-            linkComponent={Link}
-          />
-
-          <div className="flex flex-col justify-between gap-space-md md:flex-row md:items-end">
-            <div className="flex flex-col gap-space-2xs">
-              <div className="flex items-center gap-space-xs">
-                <span className="rounded-full bg-secondary/10 px-space-xs py-0.5 font-label-sm text-label-sm font-bold uppercase tracking-wider text-secondary">
-                  Directorio público
-                </span>
-                <span className="text-outline text-label-sm">•</span>
-                <span className="font-numeric-data text-label-sm text-on-surface-variant">
-                  Red de farmacias
-                </span>
-              </div>
-              <h1 className="font-headline-xl text-headline-xl tracking-tight text-primary">
-                Directorio de Farmacias
-              </h1>
-              <p className="max-w-3xl font-body-md text-body-md text-on-surface-variant">
-                Encuentra farmacias por nombre, ubicación y tipo de propiedad. Consulta sus datos,
-                horarios y cómo llegar.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-space-xs">
-              {viewOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={vista === option.value}
-                  onClick={() => setVista(option.value)}
-                  className={`flex items-center gap-space-2xs rounded-lg px-space-md py-space-xs font-label-md text-label-md transition-all ${
-                    vista === option.value
-                      ? "bg-surface-container-lowest font-semibold text-primary shadow-sm"
-                      : "text-on-surface-variant hover:text-primary"
-                  }`}
-                >
-                  <Icon
-                    name={option.icon}
-                    size={18}
-                    className={vista === option.value ? "text-secondary" : undefined}
-                  />
-                  {option.label}
-                </button>
-              ))}
-            </div>
+      <PageHero
+        crumbs={[{ label: "Directorio de farmacias" }]}
+        title="Directorio de farmacias"
+        description="Encuentra farmacias por nombre, ubicación y tipo de propiedad. Consulta sus datos, horarios y cómo llegar."
+        aside={
+          <div
+            role="group"
+            aria-label="Tipo de vista"
+            className="flex w-fit items-center gap-1 rounded-xl bg-white/10 p-1"
+          >
+            {viewOptions.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={vista === option.value}
+                onClick={() => setVista(option.value)}
+                className={`flex min-h-10 cursor-pointer items-center gap-space-2xs rounded-lg px-space-md font-label-md text-label-md transition-colors ${
+                  vista === option.value
+                    ? "bg-surface-container-lowest font-semibold text-primary shadow-sm"
+                    : "text-white hover:bg-white/10"
+                }`}
+              >
+                <Icon
+                  name={option.icon}
+                  size={18}
+                  className={vista === option.value ? "text-secondary" : undefined}
+                />
+                {option.label}
+              </button>
+            ))}
           </div>
-
-          <div className="grid items-center gap-space-sm pt-space-xs md:grid-cols-12">
+        }
+      >
+        <div className="flex flex-col gap-space-md">
+          <div className="grid items-center gap-space-sm text-on-surface md:grid-cols-12">
             <label className="relative md:col-span-4">
               <span className="sr-only">Buscar farmacias</span>
               <Icon
@@ -167,7 +150,7 @@ export function PharmacyDirectory() {
                     event.currentTarget.focus();
                   }
                 }}
-                className="h-12 w-full rounded-xl bg-surface-container-lowest pl-11 pr-4 font-body-md text-body-md text-on-surface shadow-sm transition-all placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/20"
+                className="h-12 w-full rounded-xl bg-surface-container-lowest pl-11 pr-4 font-body-md text-body-md text-on-surface shadow-sm transition-all placeholder:text-outline focus:outline-none focus:ring-4 focus:ring-secondary-fixed/40"
                 placeholder="Buscar por farmacia, código o calle..."
                 type="search"
               />
@@ -238,16 +221,13 @@ export function PharmacyDirectory() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
-            <div className="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
-              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-secondary" />
-              <span className="font-semibold text-primary">
+            <div className="flex items-center gap-space-xs font-body-sm text-body-sm text-primary-fixed">
+              <span className="font-semibold text-white">
                 {farmaciasQuery.data?.total ?? 0} farmacias
               </span>
               <span>en los resultados</span>
               {provinciaId && provincias.find((item) => item.id === provinciaId) && (
-                <span className="text-outline">
-                  · {provincias.find((item) => item.id === provinciaId)?.nombre}
-                </span>
+                <span>· {provincias.find((item) => item.id === provinciaId)?.nombre}</span>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-space-xs">
@@ -259,10 +239,10 @@ export function PharmacyDirectory() {
                   setEstado("ACTIVAS");
                   setPagina(1);
                 }}
-                className={`rounded-full px-space-sm py-1 font-label-sm text-label-sm shadow-sm transition-all ${
+                className={`min-h-10 cursor-pointer rounded-full px-space-md font-label-md text-label-md transition-colors ${
                   estado === "ACTIVAS" && !abiertaAhora
-                    ? "bg-primary text-on-primary"
-                    : "bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-high"
+                    ? "bg-secondary-container text-on-secondary-container"
+                    : "bg-white/10 text-white hover:bg-white/20"
                 }`}
               >
                 Farmacias activas
@@ -275,16 +255,16 @@ export function PharmacyDirectory() {
                   setEstado("ACTIVAS");
                   setPagina(1);
                 }}
-                className={`flex items-center gap-1.5 rounded-full px-space-sm py-1 font-label-sm text-label-sm shadow-sm transition-all ${
+                className={`flex items-center gap-1.5 min-h-10 cursor-pointer rounded-full px-space-md font-label-md text-label-md transition-colors ${
                   abiertaAhora
-                    ? "bg-primary text-on-primary"
-                    : "bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-high"
+                    ? "bg-secondary-container text-on-secondary-container"
+                    : "bg-white/10 text-white hover:bg-white/20"
                 }`}
               >
                 <span className="h-2 w-2 rounded-full bg-avail-dot" />
                 Abiertas ahora
               </button>
-              <div className="flex items-center gap-1.5 rounded-full bg-surface-container-lowest px-space-sm py-1 font-label-sm text-label-sm text-on-surface-variant shadow-sm">
+              <div className="flex items-center gap-1.5 rounded-full bg-surface-container-lowest px-space-md font-label-sm text-label-sm text-on-surface-variant shadow-sm">
                 Tipo
                 <label htmlFor="pharmacy-property" className="sr-only">
                   Tipo de propiedad
@@ -309,9 +289,9 @@ export function PharmacyDirectory() {
             </div>
           </div>
         </div>
-      </section>
+      </PageHero>
 
-      <section className="mx-auto w-full max-w-[1440px] px-margin-mobile py-space-lg md:px-margin-desktop">
+      <section className="mx-auto w-full max-w-360 px-margin-mobile py-space-xl md:px-margin lg:px-margin-desktop">
         <div className="flex flex-col items-start gap-space-lg lg:flex-row">
           {vista !== "mapa" && (
             <div
@@ -407,9 +387,9 @@ export function PharmacyDirectory() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1440px] px-margin-mobile pb-space-xl md:px-margin-desktop">
-        <div className="relative flex flex-col items-center justify-between gap-space-lg overflow-hidden rounded-3xl bg-gradient-to-r from-primary via-primary-container to-secondary p-space-lg text-on-primary shadow-lg md:flex-row md:p-space-xl">
-          <div className="pointer-events-none absolute -right-10 -bottom-10 h-64 w-64 rounded-full bg-white/5" />
+      <section className="mx-auto w-full max-w-360 px-margin-mobile pb-space-xl md:px-margin lg:px-margin-desktop">
+        <div className="relative flex flex-col items-center justify-between gap-space-lg overflow-hidden rounded-3xl bg-primary p-space-lg text-on-primary md:flex-row md:p-space-xl">
+          <PageHeroMap />
           <div className="relative z-10 flex items-center gap-space-md">
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-secondary-fixed backdrop-blur-md">
               <Icon name="support_agent" size={32} />
@@ -418,7 +398,7 @@ export function PharmacyDirectory() {
               <h2 className="font-headline-md text-headline-md font-bold tracking-tight">
                 ¿Necesita ayuda para encontrar una farmacia?
               </h2>
-              <p className="max-w-2xl font-body-sm text-body-sm text-surface-container-high/90">
+              <p className="max-w-2xl font-body-sm text-body-sm text-primary-fixed">
                 Llame a la línea de atención ciudadana para recibir orientación.
               </p>
             </div>

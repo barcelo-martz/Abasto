@@ -41,25 +41,21 @@ export function SearchFilterBar({
     tipoPropiedad !== null;
 
   return (
-    <section className="w-full bg-surface-container-low px-6 py-3.5 shadow-sm lg:px-12">
+    <section className="w-full border-b border-outline-variant/40 bg-surface-container-lowest px-margin-mobile py-space-sm md:px-margin lg:px-margin-desktop">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-highest px-3 py-1.5 font-label-sm text-label-sm text-on-surface">
-            <Icon name="map" size={14} />
-            Provincia: La Habana
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-highest px-3 py-1.5 font-label-sm text-label-sm text-on-surface">
-            <Icon name="apartment" size={14} />
-            Municipio: {municipality}
+          <span className="mr-space-xs inline-flex items-center gap-1.5 font-body-sm text-body-sm text-on-surface-variant">
+            <Icon name="location_on" size={18} className="text-secondary" />
+            La Habana · {municipality}
           </span>
           <button
             type="button"
             aria-pressed={soloStockVerificado}
             onClick={onToggleStockVerificado}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label-sm text-label-sm transition-colors ${
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full px-space-md font-label-md text-label-md transition-colors ${
               soloStockVerificado
                 ? "bg-secondary-container text-on-secondary-container"
-                : "bg-surface-container-highest text-on-surface hover:bg-surface-container"
+                : "bg-surface-container text-on-surface hover:bg-surface-container-high"
             }`}
           >
             <Icon name="inventory_2" size={14} />
@@ -69,10 +65,10 @@ export function SearchFilterBar({
             type="button"
             aria-pressed={abiertaAhora}
             onClick={onToggleAbiertaAhora}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-label-sm text-label-sm transition-colors ${
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full px-space-md font-label-md text-label-md transition-colors ${
               abiertaAhora
                 ? "bg-secondary-container text-on-secondary-container"
-                : "bg-surface-container-highest text-on-surface hover:bg-surface-container"
+                : "bg-surface-container text-on-surface hover:bg-surface-container-high"
             }`}
           >
             <Icon name="schedule" size={14} />
@@ -89,7 +85,7 @@ export function SearchFilterBar({
                 onTipoPropiedadChange(value === "ESTATAL" || value === "PRIVADA" ? value : null)
               }
               options={filtrosTipoFarmacia}
-              className="h-9 min-h-9 w-[190px] rounded-full border-transparent bg-surface-container-highest py-0 pl-3 pr-2 font-label-sm text-label-sm text-on-surface shadow-none"
+              className="h-10 min-h-10 w-[200px] rounded-full bg-surface-container py-0 pl-3 pr-2 font-label-md text-label-md text-on-surface shadow-none"
             />
           </div>
           <button
@@ -111,7 +107,7 @@ export function SearchFilterBar({
             type="button"
             aria-pressed={vista === "lista"}
             onClick={() => onVistaChange("lista")}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-label-sm text-label-sm transition-colors ${
+            className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 font-label-sm text-label-sm transition-colors ${
               vista === "lista"
                 ? "bg-surface-container-lowest text-primary shadow-sm"
                 : "text-on-surface-variant hover:text-on-surface"
@@ -124,7 +120,7 @@ export function SearchFilterBar({
             type="button"
             aria-pressed={vista === "dividida"}
             onClick={() => onVistaChange("dividida")}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-label-sm text-label-sm transition-colors ${
+            className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 font-label-sm text-label-sm transition-colors ${
               vista === "dividida"
                 ? "bg-surface-container-lowest text-primary shadow-sm"
                 : "text-on-surface-variant hover:text-on-surface"
@@ -137,7 +133,7 @@ export function SearchFilterBar({
             type="button"
             aria-pressed={vista === "mapa"}
             onClick={() => onVistaChange("mapa")}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-label-sm text-label-sm transition-colors ${
+            className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 font-label-sm text-label-sm transition-colors ${
               vista === "mapa"
                 ? "bg-surface-container-lowest text-primary shadow-sm"
                 : "text-on-surface-variant hover:text-on-surface"

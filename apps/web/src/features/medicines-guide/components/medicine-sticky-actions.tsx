@@ -15,8 +15,8 @@ export function MedicineStickyActions({
   return (
     <>
       <div className="h-24 w-full" aria-hidden="true" />
-      <aside className="fixed bottom-0 left-0 z-40 w-full bg-surface-container-lowest/95 shadow-[0_-4px_20px_rgba(14,35,64,0.1)] backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-space-sm px-margin-mobile py-space-sm sm:flex-row md:px-margin-desktop">
+      <aside className="fixed bottom-16 left-0 z-40 lg:bottom-0 w-full bg-surface-container-lowest/95 shadow-[0_-4px_20px_rgba(14,35,64,0.1)] backdrop-blur-xl">
+        <div className="mx-auto flex max-w-360 flex-col items-center justify-between gap-space-sm px-margin-mobile py-space-sm sm:flex-row md:px-margin lg:px-margin-desktop">
           <div className="flex w-full items-center justify-between gap-space-sm sm:w-auto sm:justify-start">
             <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary shadow-sm md:flex">
               <Icon name="medication" size={22} />

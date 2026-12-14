@@ -43,7 +43,7 @@ export function PharmacyResultCard({
   return (
     <article
       aria-current={selected ? "true" : undefined}
-      className={`relative flex flex-col gap-5 overflow-hidden rounded-2xl bg-surface-container-lowest p-6 shadow-sm transition-shadow hover:shadow-md ${
+      className={`relative flex flex-col gap-5 overflow-hidden animate-rise rounded-2xl bg-surface-container-lowest p-space-lg shadow-card transition-shadow duration-300 hover:shadow-raised ${
         selected ? "ring-2 ring-secondary" : ""
       }`}
     >
@@ -95,16 +95,14 @@ export function PharmacyResultCard({
           <IconTile name="directions_walk" />
           <div>
             <dt className="font-label-sm text-label-sm text-on-surface-variant">Distancia</dt>
-            <dd className="font-headline-sm text-headline-sm text-on-surface">{distance}</dd>
+            <dd className="font-label-md text-label-md text-on-surface">{distance}</dd>
           </div>
         </div>
         <div className="flex items-center gap-2.5">
           <IconTile name="location_on" />
           <div>
             <dt className="font-label-sm text-label-sm text-on-surface-variant">Municipio</dt>
-            <dd className="font-headline-sm text-headline-sm text-on-surface">
-              {pharmacy.municipio}
-            </dd>
+            <dd className="font-label-md text-label-md text-on-surface">{pharmacy.municipio}</dd>
           </div>
         </div>
         {pharmacy.telefono && (
@@ -112,9 +110,7 @@ export function PharmacyResultCard({
             <IconTile name="call" />
             <div>
               <dt className="font-label-sm text-label-sm text-on-surface-variant">Teléfono</dt>
-              <dd className="font-headline-sm text-headline-sm text-on-surface">
-                {pharmacy.telefono}
-              </dd>
+              <dd className="font-label-md text-label-md text-on-surface">{pharmacy.telefono}</dd>
             </div>
           </div>
         )}
@@ -125,7 +121,7 @@ export function PharmacyResultCard({
         {pharmacy.direccion}
       </p>
 
-      <div className="flex justify-end gap-2.5 border-t border-outline-variant/30 pt-4">
+      <div className="flex flex-wrap justify-end gap-2.5 border-t border-outline-variant/30 pt-4">
         <Link
           href={RUTAS.farmacia(pharmacy.farmaciaId)}
           className="flex items-center gap-1.5 rounded-xl bg-surface-container px-4 py-2.5 font-label-md text-label-md text-primary transition-colors hover:bg-surface-container-high"
@@ -137,7 +133,7 @@ export function PharmacyResultCard({
           href={`https://www.google.com/maps/dir/?api=1&destination=${pharmacy.latitud},${pharmacy.longitud}`}
           target="_blank"
           rel="noreferrer"
-          className="flex items-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 font-label-md text-label-md text-on-primary shadow-sm transition-all hover:bg-primary-container"
+          className="flex items-center gap-1.5 rounded-xl bg-gradient-primary px-5 py-2.5 font-label-md text-label-md text-on-primary shadow-card-sm transition-all hover:-translate-y-0.5 hover:shadow-raised"
         >
           <Icon name="directions" size={18} className="text-secondary-container" />
           Cómo llegar
