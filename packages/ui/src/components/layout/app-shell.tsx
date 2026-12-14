@@ -25,7 +25,11 @@ export function AppShell({ sidebar, topbar, children, bottomBar, className }: Ap
           <Dialog.Overlay className="fixed inset-0 z-[var(--z-overlay)] animate-fade-in bg-[var(--overlay-backdrop)] backdrop-blur-[var(--overlay-blur)] lg:hidden" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="fixed inset-y-0 left-0 z-[var(--z-overlay)] animate-drawer-in shadow-overlay [animation-direction:normal] lg:hidden"
+            onClick={(event) => {
+              // Al elegir un destino, el menú móvil ya cumplió su función.
+              if ((event.target as Element).closest("a")) setOpen(false);
+            }}
+            className="fixed inset-y-0 left-0 z-[var(--z-overlay)] animate-sidebar-in shadow-overlay lg:hidden"
           >
             <Dialog.Title className="sr-only">Menú de navegación</Dialog.Title>
             {sidebar}
@@ -36,7 +40,9 @@ export function AppShell({ sidebar, topbar, children, bottomBar, className }: Ap
         {topbar(() => setOpen(true))}
         <main
           className={cn(
-            "flex-1 overflow-y-auto px-margin-mobile py-space-lg lg:px-gutter-lg",
+            // relative: sin él, los elementos absolutos (p. ej. sr-only) estiran el documento
+            // y aparece un segundo scroll.
+            "relative flex-1 overflow-y-auto px-margin-mobile py-space-lg lg:px-gutter-lg lg:py-space-xl",
             bottomBar && "pb-24 lg:pb-space-lg",
           )}
         >

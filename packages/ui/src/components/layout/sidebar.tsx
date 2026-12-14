@@ -42,6 +42,14 @@ export interface SidebarProps {
   className?: string;
 }
 
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toLocaleUpperCase())
+    .join("");
+
 export function Sidebar({
   sections,
   context,
@@ -66,19 +74,24 @@ export function Sidebar({
     <aside
       aria-label="Navegación institucional"
       className={cn(
-        "flex h-full shrink-0 flex-col bg-surface-container-lowest shadow-bar transition-[width] duration-300",
-        isCollapsed ? "w-[76px]" : "w-72",
+        "flex h-full shrink-0 flex-col bg-primary text-on-primary transition-[width] duration-300 ease-out-soft",
+        isCollapsed ? "w-[76px]" : "w-64",
         className,
       )}
     >
-      <div className="flex h-16 items-center justify-between gap-2 px-space-md">
-        <Logo size={32} withWordmark={!isCollapsed} />
+      <div
+        className={cn(
+          "flex h-16 items-center gap-2 px-space-md",
+          isCollapsed ? "justify-center" : "justify-between",
+        )}
+      >
+        {!isCollapsed && <Logo variant="inverse" size={32} />}
         <button
           type="button"
           onClick={toggle}
           aria-label={isCollapsed ? "Expandir menú" : "Contraer menú"}
           aria-expanded={!isCollapsed}
-          className="hidden h-8 w-8 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container lg:flex"
+          className="hidden h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-primary-fixed transition-colors hover:bg-white/10 lg:flex"
         >
           <Icon
             name={isCollapsed ? "keyboard_double_arrow_right" : "keyboard_double_arrow_left"}
@@ -88,22 +101,26 @@ export function Sidebar({
       </div>
 
       {context && !isCollapsed && (
-        <div className="mx-space-sm mb-space-xs flex items-center gap-2 rounded-xl bg-secondary-container/40 px-space-sm py-2 text-on-secondary-container">
-          <Icon name={context.icon ?? "local_pharmacy"} size={18} className="text-secondary" />
-          <span className="truncate font-label-sm text-label-sm">{context.label}</span>
+        <div className="mb-space-sm flex items-center gap-space-sm px-space-lg font-body-sm text-body-sm text-primary-fixed">
+          <Icon
+            name={context.icon ?? "local_pharmacy"}
+            size={20}
+            className="text-secondary-fixed"
+          />
+          <span className="truncate">{context.label}</span>
         </div>
       )}
       {notice && !isCollapsed && (
-        <div className="mx-space-sm mb-space-xs rounded-xl bg-surface-container-low p-space-sm font-body-sm text-body-sm text-on-surface-variant">
+        <div className="mx-space-sm mb-space-xs rounded-xl bg-white/10 p-space-sm font-body-sm text-body-sm text-primary-fixed">
           {notice}
         </div>
       )}
 
-      <nav className="no-scrollbar flex-1 overflow-y-auto px-space-xs py-space-xs">
+      <nav className="no-scrollbar flex-1 overflow-y-auto px-space-sm py-space-xs">
         {sections.map((s) => (
           <div key={s.title} className="mb-space-md">
             {!isCollapsed && (
-              <h2 className="px-space-sm pb-1 font-label-sm text-[11px] font-semibold uppercase tracking-wider text-outline">
+              <h2 className="px-space-sm pb-1 font-label-sm text-label-sm text-on-primary-container">
                 {s.title}
               </h2>
             )}
@@ -116,14 +133,22 @@ export function Sidebar({
                     aria-current={it.active ? "page" : undefined}
                     title={isCollapsed ? it.label : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-space-sm rounded-xl px-space-sm py-2 font-label-md text-label-md transition-colors",
+                      "group/item relative flex min-h-11 items-center gap-space-sm rounded-xl px-space-sm py-2 font-label-md text-label-md transition-colors",
                       it.active
-                        ? "bg-secondary-container/50 font-bold text-secondary"
-                        : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
+                        ? "bg-white/15 text-white"
+                        : "text-primary-fixed hover:bg-white/10 hover:text-white",
                       isCollapsed && "justify-center px-0",
                     )}
                   >
-                    <Icon name={it.icon} size={22} filled={it.active} />
+                    <Icon
+                      name={it.icon}
+                      size={22}
+                      filled={it.active}
+                      className={cn(
+                        "transition-transform duration-300 ease-out-soft group-hover/item:scale-110",
+                        it.active && "text-secondary-fixed",
+                      )}
+                    />
                     {!isCollapsed && <span className="flex-1 truncate">{it.label}</span>}
                     {!isCollapsed && it.count != null && (
                       <span
@@ -131,7 +156,7 @@ export function Sidebar({
                           "tabular rounded-full px-2 py-0.5 font-numeric-data text-[11px] font-bold",
                           it.isWarning
                             ? "bg-warning-container text-on-warning-container"
-                            : "bg-surface-container text-on-surface-variant",
+                            : "bg-white/15 text-white",
                         )}
                       >
                         {it.count}
@@ -147,14 +172,14 @@ export function Sidebar({
 
       {footer}
       {user && (
-        <div className="m-space-xs flex items-center gap-space-sm rounded-xl bg-surface-container-low p-space-sm">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
-            <Icon name="person" size={20} />
+        <div className="m-space-sm flex items-center gap-space-sm border-t border-white/15 pt-space-md">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary-container font-label-md text-label-md text-on-secondary-container">
+            {initials(user.name)}
           </span>
           {!isCollapsed && (
             <div className="min-w-0 flex-1">
-              <p className="truncate font-headline-sm text-[14px] text-primary">{user.name}</p>
-              <p className="truncate font-label-sm text-[11px] text-on-surface-variant">
+              <p className="truncate font-label-md text-label-md text-white">{user.name}</p>
+              <p className="truncate font-body-sm text-[13px] leading-4 text-primary-fixed">
                 {user.role}
               </p>
               {user.status}

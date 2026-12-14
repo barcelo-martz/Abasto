@@ -180,7 +180,7 @@ export function Combobox({
           role="listbox"
           className={cn(
             "absolute inset-x-0 top-full z-popover mt-2 max-h-64 animate-fade-in overflow-auto rounded-2xl bg-surface-container-lowest p-1.5 shadow-overlay",
-            compact && "max-h-72",
+            compact && "right-auto max-h-72 w-max min-w-full max-w-[min(28rem,80vw)]",
           )}
         >
           {filtered.length === 0 && (

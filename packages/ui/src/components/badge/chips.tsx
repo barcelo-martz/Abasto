@@ -25,14 +25,7 @@ export function FilterChip({ selected, onSelectedChange, children, className }: 
         className,
       )}
     >
-      <Icon
-        name="check"
-        size={16}
-        className={cn(
-          "transition-all duration-200",
-          selected ? "w-4 scale-100 opacity-100" : "w-0 scale-0 opacity-0",
-        )}
-      />
+      {selected && <Icon name="check" size={16} className="animate-check-pop" />}
       <span>{children}</span>
     </button>
   );

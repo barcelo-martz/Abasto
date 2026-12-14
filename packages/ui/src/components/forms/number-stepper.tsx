@@ -44,7 +44,7 @@ export function NumberStepper({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-1 rounded-xl bg-surface-container-lowest p-1 shadow-card-sm focus-within:ring-2 focus-within:ring-secondary",
+        "inline-flex items-center gap-1 rounded-xl bg-surface-container-lowest p-1 shadow-[0_0_0_1px_#8b9099] focus-within:ring-2 focus-within:ring-secondary",
         className,
       )}
     >

@@ -40,25 +40,27 @@ export function KpiCard({
     <article
       ref={ref}
       className={cn(
-        "flex flex-col gap-space-sm rounded-xl bg-surface-container-lowest p-space-md shadow-card",
+        "flex flex-col gap-space-sm rounded-2xl bg-surface-container-lowest p-space-md shadow-card sm:p-space-lg",
         className,
       )}
       {...props}
     >
-      <header className="flex items-center justify-between gap-space-xs">
+      <header className="flex items-start justify-between gap-space-xs">
         <h3 className="font-label-md text-label-md text-on-surface-variant">{label}</h3>
         {icon && (
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary-container/40 text-secondary">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary-container/40 text-secondary">
             <Icon name={icon} size={20} />
           </span>
         )}
       </header>
       <div className="flex items-end justify-between gap-space-sm">
         <div className="flex min-w-0 flex-col">
-          <p className="flex-col tabular flex items-baseline gap-1 font-headline-lg text-headline-lg text-primary">
+          <p className="tabular flex flex-col font-headline-xl text-headline-xl text-primary">
             {value}
             {unit && (
-              <span className="font-label-md text-label-md text-on-surface-variant">{unit}</span>
+              <span className="font-body-sm text-body-sm tracking-normal text-on-surface-variant">
+                {unit}
+              </span>
             )}
           </p>
           {delta != null && (

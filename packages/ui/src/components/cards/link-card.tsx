@@ -30,19 +30,17 @@ export function LinkCard({
     <article
       ref={ref}
       className={cn(
-        "flex flex-col justify-between rounded-2xl bg-surface-container-lowest p-space-lg shadow-card-sm transition-all hover:shadow-card",
+        "group/card relative flex flex-col justify-between rounded-2xl bg-surface-container-lowest p-space-lg shadow-card transition-[box-shadow,translate] duration-300 ease-out-soft hover:-translate-y-1 hover:shadow-raised",
         className,
       )}
       {...props}
     >
       <div className="flex items-start justify-between gap-space-md">
         <div>
-          {eyebrow && (
-            <span className="font-label-sm text-[11px] font-bold uppercase tracking-wider text-secondary">
-              {eyebrow}
-            </span>
-          )}
-          <h3 className="mt-1 font-headline-sm text-headline-sm font-bold text-primary">{title}</h3>
+          {eyebrow && <span className="font-label-sm text-label-sm text-secondary">{eyebrow}</span>}
+          <h3 className="mt-1 text-balance font-headline-md text-headline-md text-primary">
+            {title}
+          </h3>
           {description && (
             <p className="mt-2 font-body-sm text-body-sm leading-relaxed text-on-surface-variant">
               {description}
@@ -52,7 +50,7 @@ export function LinkCard({
         {icon && (
           <div
             aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-surface-container text-primary"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-secondary-container/50 text-on-secondary-container transition-transform duration-300 ease-out-soft group-hover/card:scale-110"
           >
             <Icon name={icon} size={24} />
           </div>
@@ -62,10 +60,14 @@ export function LinkCard({
         <AppLink
           href={href}
           linkComponent={linkComponent}
-          className="inline-flex items-center gap-1 font-label-md text-label-md font-semibold text-secondary hover:text-primary"
+          className="inline-flex items-center gap-1 font-label-md text-label-md font-semibold text-secondary after:absolute after:inset-0 after:rounded-2xl"
         >
           <span>{linkLabel}</span>
-          <Icon name="chevron_right" size={16} />
+          <Icon
+            name="arrow_forward"
+            size={18}
+            className="transition-transform duration-300 ease-out-soft group-hover/card:translate-x-1"
+          />
         </AppLink>
       </div>
     </article>

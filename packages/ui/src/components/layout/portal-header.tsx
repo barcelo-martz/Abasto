@@ -68,11 +68,11 @@ export function PortalHeader({
         "fixed inset-x-0 top-0 z-[var(--z-nav)] transition-all duration-300",
         solid
           ? "bg-surface-container-lowest/90 text-on-surface shadow-bar backdrop-blur-xl"
-          : "bg-primary/40 text-on-primary backdrop-blur-xl",
+          : "bg-transparent text-on-primary",
         className,
       )}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-space-md px-margin-mobile md:px-margin lg:px-margin-desktop">
+      <div className="mx-auto flex h-16 max-w-360 items-center justify-between gap-space-md px-margin-mobile md:px-margin lg:px-margin-desktop">
         <div className="flex items-center gap-space-md">
           <AppLink
             linkComponent={linkComponent}
@@ -92,14 +92,14 @@ export function PortalHeader({
               href={i.href}
               aria-current={i.active ? "page" : undefined}
               className={cn(
-                "rounded-lg px-space-sm py-space-xs font-label-md text-label-md transition-colors",
-                i.active
-                  ? solid
-                    ? "bg-surface-container-high font-bold text-primary"
-                    : "bg-white/15 font-bold text-white"
-                  : solid
-                    ? "text-on-surface-variant hover:text-on-surface"
-                    : "text-white/75 hover:text-white",
+                "relative rounded-lg px-space-sm py-space-xs font-label-md text-label-md transition-colors",
+                "after:absolute after:inset-x-space-sm after:bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-current after:transition-transform after:duration-300 after:ease-out-soft",
+                i.active ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100",
+                solid
+                  ? i.active
+                    ? "text-secondary"
+                    : "text-on-surface-variant hover:text-primary"
+                  : "text-white",
               )}
             >
               {i.label}
