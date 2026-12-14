@@ -1,12 +1,10 @@
 import { RUTAS } from "@/config/routes";
-import { cn, Icon } from "@abasto/ui";
+import { Icon, Reveal } from "@abasto/ui";
 import Link from "next/link";
 import { SectionContainer } from "./section-container";
 
 interface Item {
   icon: string;
-  tone: string;
-  eyebrow: string;
   title: string;
   text: string;
   href?: string;
@@ -15,24 +13,18 @@ interface Item {
 const ITEMS: Item[] = [
   {
     icon: "mail",
-    tone: "bg-primary",
-    eyebrow: "¿Dudas o problemas?",
-    title: "Contáctenos",
+    title: "Contáctanos",
     text: "Escríbele al administrador del sistema",
     href: RUTAS.contacto,
   },
   {
     icon: "verified",
-    tone: "bg-secondary",
-    eyebrow: "Datos de las farmacias",
     title: "Etiquetas de confianza",
     text: "Aprende a leer cada resultado",
     href: RUTAS.etiquetas,
   },
   {
     icon: "lock",
-    tone: "bg-primary-container",
-    eyebrow: "Privacidad",
     title: "Sin datos del paciente",
     text: "Las recetas se procesan y no se conservan sin tu permiso",
   },
@@ -42,46 +34,41 @@ export function SupportStrip() {
   return (
     <section
       aria-label="Ayuda y confianza"
-      className="w-full bg-surface-container-low py-space-xl mb-8"
+      className="w-full bg-surface-container-lowest pb-space-3xl"
     >
       <SectionContainer>
-        <ul className="grid grid-cols-1 items-center gap-space-lg md:grid-cols-3">
-          {ITEMS.map((it) => {
+        <ul className="grid gap-space-lg md:grid-cols-3">
+          {ITEMS.map((it, i) => {
             const body = (
               <>
-                <div
-                  aria-hidden="true"
-                  className={cn(
-                    "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white",
-                    it.tone,
-                  )}
-                >
-                  <Icon name={it.icon} size={24} />
-                </div>
-                <div>
-                  <div className="font-label-sm text-label-sm font-bold uppercase text-on-surface-variant">
-                    {it.eyebrow}
-                  </div>
-                  <div className="font-headline-sm text-headline-sm font-bold text-primary">
+                <Icon name={it.icon} size={26} className="mt-0.5 text-secondary" />
+                <span className="flex flex-col gap-1">
+                  <span className="flex items-center gap-1 font-headline-sm text-headline-sm text-primary">
                     {it.title}
-                  </div>
-                  <div className="font-body-sm text-[12px] text-on-surface-variant">{it.text}</div>
-                </div>
+                    {it.href && (
+                      <Icon
+                        name="arrow_forward"
+                        size={18}
+                        className="transition-transform duration-200 group-hover:translate-x-1"
+                      />
+                    )}
+                  </span>
+                  <span className="font-body-sm text-body-sm text-on-surface-variant">
+                    {it.text}
+                  </span>
+                </span>
               </>
             );
             return (
-              <li key={it.title}>
+              <Reveal as="li" key={it.title} delay={i * 80}>
                 {it.href ? (
-                  <Link
-                    href={it.href}
-                    className="flex items-center gap-space-md rounded-xl transition-opacity hover:opacity-80"
-                  >
+                  <Link href={it.href} className="group flex items-start gap-space-md rounded-xl">
                     {body}
                   </Link>
                 ) : (
-                  <div className="flex items-center gap-space-md">{body}</div>
+                  <div className="flex items-start gap-space-md">{body}</div>
                 )}
-              </li>
+              </Reveal>
             );
           })}
         </ul>

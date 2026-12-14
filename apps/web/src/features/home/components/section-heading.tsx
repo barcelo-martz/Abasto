@@ -1,52 +1,27 @@
 import type { ReactNode } from "react";
-import { cn } from "@abasto/ui";
+import { cn, Reveal } from "@abasto/ui";
 
 export interface SectionHeadingProps {
-  eyebrow: string;
   title: ReactNode;
   description?: ReactNode;
-  align?: "left" | "center";
-  /** El título lleva el tamaño grande (headline-xl) en escritorio. */
-  large?: boolean;
   id?: string;
   className?: string;
 }
 
-/** Etiqueta + título + descripción: se repite en casi todas las secciones. */
-export function SectionHeading({
-  eyebrow,
-  title,
-  description,
-  align = "left",
-  large,
-  id,
-  className,
-}: SectionHeadingProps) {
+export function SectionHeading({ title, description, id, className }: SectionHeadingProps) {
   return (
-    <div
-      className={cn(
-        "flex max-w-3xl flex-col items-start",
-        align === "center" && "mx-auto items-center text-center",
-        className,
-      )}
-    >
-      <span className="mb-space-xs inline-block rounded-full bg-secondary-container/40 px-space-sm py-1 font-label-sm text-label-sm font-semibold uppercase tracking-wider text-on-secondary-container">
-        {eyebrow}
-      </span>
+    <Reveal className={cn("flex max-w-3xl flex-col gap-space-sm", className)}>
       <h2
         id={id}
-        className={cn(
-          "font-headline-lg text-headline-lg font-bold text-primary",
-          large && "md:font-headline-xl md:text-headline-xl",
-        )}
+        className="text-balance font-headline-xl-mobile text-headline-xl-mobile text-primary md:font-headline-xl md:text-headline-xl"
       >
         {title}
       </h2>
       {description && (
-        <p className="mt-space-xs font-body-md text-body-md text-on-surface-variant">
+        <p className="max-w-[60ch] text-pretty font-body-lg text-body-lg text-on-surface-variant">
           {description}
         </p>
       )}
-    </div>
+    </Reveal>
   );
 }
