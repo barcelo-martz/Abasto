@@ -6,6 +6,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Abasto.Application.Common.Security;
 
+/// <summary>Dueña de un inventario: una farmacia o un almacén.</summary>
+public readonly record struct Unidad(Guid Id, bool EsAlmacen)
+{
+    public static Unidad Farmacia(Guid id) => new(id, false);
+    public static Unidad Almacen(Guid id) => new(id, true);
+}
+
 public enum AccionFarmacia { Ver, ModificarInventario, AjustarLimites, EditarDatos }
 
 public sealed class AlcanceService(ICurrentUser usuario, IAbastoDbContext db)
@@ -51,6 +58,24 @@ public sealed class AlcanceService(ICurrentUser usuario, IAbastoDbContext db)
         if (!await PuedeAsync(accion, farmaciaId, ct))
             throw new ProhibidoException("No tienes permiso para esta operación sobre la farmacia.");
     }
+
+    /// <summary>El inventario lo ve quien supervisa la unidad, pero solo lo cambia su propio personal.</summary>
+    public async Task AsegurarInventarioAsync(Unidad unidad, bool modificar, CancellationToken ct)
+    {
+        if (!unidad.EsAlmacen)
+            await AsegurarAsync(modificar ? AccionFarmacia.ModificarInventario : AccionFarmacia.Ver, unidad.Id, ct);
+        else if (!PuedeAccederAlmacen(unidad.Id) || modificar && usuario.Rol != RolUsuario.PersonalAlmacen)
+            throw new ProhibidoException("No tienes permiso para esta operación sobre el almacén.");
+    }
+
+    public IQueryable<Distribucion> DistribucionesVisibles() => usuario.Rol switch
+    {
+        RolUsuario.Administrador => db.Distribuciones,
+        RolUsuario.SupervisorMunicipal => db.Distribuciones.Where(d => d.Farmacia.MunicipioId == usuario.MunicipioId),
+        RolUsuario.PersonalFarmacia => db.Distribuciones.Where(d => d.FarmaciaId == usuario.FarmaciaId),
+        RolUsuario.PersonalAlmacen => db.Distribuciones.Where(d => d.AlmacenId == usuario.AlmacenId),
+        _ => db.Distribuciones.Where(_ => false),
+    };
 
     public bool PuedeAccederAlmacen(Guid almacenId) =>
         usuario.Rol == RolUsuario.Administrador

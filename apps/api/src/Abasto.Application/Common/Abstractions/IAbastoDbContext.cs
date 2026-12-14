@@ -21,6 +21,11 @@ public interface IAbastoDbContext
     DbSet<ProductoPrincipioActivo> ProductosPrincipiosActivos { get; }
     DbSet<GuiaProducto> GuiasProducto { get; }
     DbSet<Inventario> Inventarios { get; }
+    DbSet<LoteInventario> LotesInventario { get; }
+    DbSet<MovimientoInventario> MovimientosInventario { get; }
+    DbSet<Distribucion> Distribuciones { get; }
+    DbSet<DistribucionDetalle> DistribucionesDetalle { get; }
+    DbSet<OperacionSync> OperacionesSync { get; }
     DbSet<AlternativaProducto> AlternativasProducto { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

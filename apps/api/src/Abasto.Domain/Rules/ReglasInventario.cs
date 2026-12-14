@@ -4,6 +4,10 @@ namespace Abasto.Domain.Rules;
 
 public static class ReglasInventario
 {
+    public static bool EsEntrada(TipoMovimiento tipo) => tipo is
+        TipoMovimiento.CargaInicial or TipoMovimiento.EntradaDistribucion
+        or TipoMovimiento.EntradaTraslado or TipoMovimiento.AjustePositivo;
+
     /// Agotado si no hay existencia. Bajo stock si está en el mínimo o por debajo; si no hay mínimo,
     /// se usa un porcentaje del máximo (parámetro stock.umbralBajoPct).
     public static EstadoDisponibilidad CalcularDisponibilidad(
