@@ -2,9 +2,10 @@
 import { RUTAS } from "@/config/routes";
 import { api } from "@/lib/api";
 import { limpiarSesion, useSesion } from "@/lib/session";
-import { Button, Icon, NotificationsMenu, PortalHeader, UserMenu } from "@abasto/ui";
+import { Button, cn, Icon, NotificationsMenu, PortalHeader, UserMenu } from "@abasto/ui";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { GuestMenu } from "./guest-menu";
 
 export function Header() {
   const pathname = usePathname();
@@ -36,7 +37,7 @@ export function Header() {
   return (
     <>
       <PortalHeader
-        variant="scrolled"
+        variant={pathname === RUTAS.inicio ? "auto" : "scrolled"}
         items={enlaces}
         logoHref={RUTAS.inicio}
         linkComponent={Link}
@@ -59,7 +60,7 @@ export function Header() {
                   { label: "Mi cuenta", icon: "person", href: RUTAS.cuenta },
                   { label: "Mis recetas", icon: "receipt_long", href: RUTAS.receta },
                   { label: "Mis recorridos", icon: "route", href: RUTAS.recorrido },
-                  { label: "Favoritos", icon: "route", href: RUTAS.favoritos },
+                  { label: "Favoritos", icon: "favorite", href: RUTAS.favoritos },
                 ]}
                 trigger={
                   <span
@@ -78,24 +79,21 @@ export function Header() {
               />
             ) : (
               <>
+                <GuestMenu tone={tone} />
                 <Button
                   asChild
-                  size="sm"
                   variant="ghost"
-                  className="h-9 w-9 px-0 md:hidden bg-primary-container/10 rounded-2xl"
+                  className={cn(
+                    "hidden md:inline-flex",
+                    tone === "dark" && "text-white after:bg-white hover:text-white",
+                  )}
                 >
-                  <Link href={RUTAS.login} aria-label="Iniciar sesión">
-                    <Icon name="person" size={20} />
-                  </Link>
-                </Button>
-                <Button asChild variant="ghost" className="hidden md:inline-flex">
                   <Link href={RUTAS.login}>Iniciar sesión</Link>
                 </Button>
                 <Button
                   asChild
-                  size="sm"
                   variant={tone === "dark" ? "secondary" : "primary"}
-                  className="hidden sm:inline-flex"
+                  className={cn("hidden md:inline-flex", tone === "dark" && "bg-white")}
                 >
                   <Link href={RUTAS.registro}>Crear cuenta</Link>
                 </Button>

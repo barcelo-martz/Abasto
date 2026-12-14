@@ -4,7 +4,7 @@ import { RUTAS } from "@/config/routes";
 import { api } from "@/lib/api";
 import { MedicineAutocomplete } from "@/features/catalog";
 import { useQuery } from "@tanstack/react-query";
-import { buttonVariants, cn, Icon, Select } from "@abasto/ui";
+import { Button, cn, Icon, Select } from "@abasto/ui";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { useEffect, useId, useMemo, useState } from "react";
@@ -72,17 +72,17 @@ export function HeroSearchForm({ territorios, className }: HeroSearchFormProps) 
       aria-label="Buscar medicamentos"
       onSubmit={handleSubmit(buscar)}
       className={cn(
-        "relative z-20 rounded-2xl bg-white/[0.09] p-space-xs shadow-[0_20px_50px_rgba(0,18,36,0.45)] backdrop-blur-xl sm:p-space-sm",
+        "relative z-20 rounded-2xl bg-surface-container-lowest p-space-xs text-on-surface shadow-float transition-shadow focus-within:ring-4 focus-within:ring-secondary-fixed/40",
         className,
       )}
     >
-      <div className="grid grid-cols-1 items-center gap-space-xs rounded-xl bg-white/95 p-space-xs shadow-inner sm:grid-cols-12 sm:p-2">
-        <div className="flex items-center gap-space-xs rounded-lg px-space-sm py-space-xs focus-within:ring-2 focus-within:ring-secondary sm:col-span-6">
+      <div className="grid grid-cols-1 items-center gap-space-xs sm:grid-cols-[minmax(0,7fr)_minmax(0,6fr)_auto]">
+        <div className="flex min-w-0 items-center gap-space-xs rounded-xl px-space-sm py-space-xs">
           <Icon name="medication" size={22} className="text-secondary" />
           <div className="min-w-0 flex-1">
             <label
               htmlFor={idProducto}
-              className="block font-label-sm text-[11px] font-bold uppercase tracking-wider text-on-surface-variant"
+              className="block font-label-sm text-label-sm text-on-surface-variant"
             >
               Medicamento o principio activo
             </label>
@@ -97,7 +97,7 @@ export function HeroSearchForm({ territorios, className }: HeroSearchFormProps) 
               }}
               onSelectProduct={setProductoId}
               loading={productosQuery.isFetching || consultaActual !== consultaEnviada}
-              placeholder="Nombre, principio activo o concentración…"
+              placeholder="Ej. amoxicilina"
               emptyText={
                 consultaActual.length < 2
                   ? "Escribe al menos 2 caracteres"
@@ -109,12 +109,12 @@ export function HeroSearchForm({ territorios, className }: HeroSearchFormProps) 
           </div>
         </div>
 
-        <div className="flex min-w-0 items-center gap-space-xs rounded-lg px-space-sm py-space-xs sm:col-span-4 sm:border-l sm:border-outline-variant/40">
+        <div className="flex min-w-0 items-center gap-space-xs border-t border-outline-variant/40 px-space-sm py-space-xs sm:border-l sm:border-t-0">
           <Icon name="location_on" size={22} className="text-on-surface-variant" />
           <div className="min-w-0 flex-1">
             <label
               htmlFor={idTerritorio}
-              className="block font-label-sm text-[11px] font-bold uppercase tracking-wider text-on-surface-variant"
+              className="block font-label-sm text-label-sm text-on-surface-variant"
             >
               Territorio
             </label>
@@ -142,15 +142,9 @@ export function HeroSearchForm({ territorios, className }: HeroSearchFormProps) 
           </div>
         </div>
 
-        <div className="sm:col-span-2">
-          <button
-            type="submit"
-            className={buttonVariants({ variant: "clinical", size: "lg", fullWidth: true })}
-          >
-            <span>Buscar</span>
-            <Icon name="arrow_forward" size={18} />
-          </button>
-        </div>
+        <Button type="submit" variant="clinical" size="lg" className="sm:h-14">
+          Buscar
+        </Button>
       </div>
     </form>
   );

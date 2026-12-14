@@ -8,6 +8,8 @@ export const RUTAS = {
   recorrido: "/recorrido",
   etiquetas: "/etiquetas",
   contacto: "/contacto",
+  privacidad: "/privacidad",
+  terminos: "/terminos",
   login: "/login",
   registro: "/registro",
   verificarCorreo: "/verificar-correo",
