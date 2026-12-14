@@ -21,18 +21,26 @@ public class CicloAbastecimientoConfiguration : IEntityTypeConfiguration<CicloAb
 
 public class DistribucionConfiguration : IEntityTypeConfiguration<Distribucion>
 {
+    internal const string SecuenciaCodigo = "distribuciones_codigo_seq";
+
     public void Configure(EntityTypeBuilder<Distribucion> b)
     {
         b.ToTable("distribuciones", t => t.CheckEnum(typeof(EstadoDistribucion), "distribuciones", "estado"));
-        b.Property(x => x.Codigo).HasMaxLength(30).IsRequired();
+        // Lo numera la base de datos: dos almacenes pueden registrar a la vez sin chocar
+        b.Property(x => x.Codigo).HasMaxLength(30).IsRequired().HasDefaultValueSql(
+            $"'D-' || lpad(nextval('{SecuenciaCodigo}')::text, 6, '0')");
         b.Property(x => x.MontoTotal).HasPrecision(14, 2);
         b.Property(x => x.Observaciones).HasMaxLength(500);
+        b.Property(x => x.NotaCierre).HasMaxLength(500);
+        // Impide que se confirme y se cancele a la vez
+        b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").IsRowVersion();
+        b.HasIndex(x => new { x.FarmaciaId, x.Estado });
         b.HasIndex(x => x.Codigo).IsUnique();
         b.HasMany(x => x.Detalles).WithOne().HasForeignKey(d => d.DistribucionId)
             .OnDelete(DeleteBehavior.Cascade);
         b.Ref<Distribucion, CicloAbastecimiento>(nameof(Distribucion.CicloId));
-        b.Ref<Distribucion, Almacen>(nameof(Distribucion.AlmacenId));
-        b.Ref<Distribucion, Farmacia>(nameof(Distribucion.FarmaciaId));
+        b.HasOne(x => x.Almacen).WithMany().HasForeignKey(x => x.AlmacenId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Farmacia).WithMany().HasForeignKey(x => x.FarmaciaId).OnDelete(DeleteBehavior.Restrict);
         b.Ref<Distribucion, Usuario>(nameof(Distribucion.RegistradaPorId));
         b.Ref<Distribucion, Usuario>(nameof(Distribucion.ConfirmadaPorId));
     }
@@ -47,8 +55,9 @@ public class DistribucionDetalleConfiguration : IEntityTypeConfiguration<Distrib
         b.Property(x => x.CantidadRecibida).HasPrecision(14, 2);
         b.Property(x => x.PrecioUnitario).HasPrecision(14, 2);
         b.Property(x => x.MontoTotal).HasPrecision(14, 2);
-        b.HasIndex(x => new { x.DistribucionId, x.ProductoId }).IsUnique();
-        b.Ref<DistribucionDetalle, Producto>(nameof(DistribucionDetalle.ProductoId));
+        b.Property(x => x.CodigoLote).HasMaxLength(50).IsRequired();
+        b.HasIndex(x => new { x.DistribucionId, x.ProductoId, x.CodigoLote }).IsUnique();
+        b.HasOne(x => x.Producto).WithMany().HasForeignKey(x => x.ProductoId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

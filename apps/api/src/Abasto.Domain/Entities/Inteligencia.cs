@@ -64,7 +64,9 @@ public class OperacionSync : EntidadBase
 {
     public Guid IdCliente { get; set; }
     public Guid UsuarioId { get; set; }
-    public Guid FarmaciaId { get; set; }
+    /// <summary>Una operación es de una farmacia o de un almacén, nunca de los dos.</summary>
+    public Guid? FarmaciaId { get; set; }
+    public Guid? AlmacenId { get; set; }
     public TipoOperacionSync Tipo { get; set; }
     public string Payload { get; set; } = null!;
     public DateTime CreadaEnCliente { get; set; }

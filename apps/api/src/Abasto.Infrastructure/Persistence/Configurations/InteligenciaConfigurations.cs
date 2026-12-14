@@ -99,6 +99,7 @@ public class OperacionSyncConfiguration : IEntityTypeConfiguration<OperacionSync
         {
             t.CheckEnum(typeof(TipoOperacionSync), "operaciones_sync", "tipo");
             t.CheckEnum(typeof(EstadoOperacionSync), "operaciones_sync", "estado");
+            t.HasCheckConstraint("ck_operaciones_sync_unidad", "num_nonnulls(farmacia_id, almacen_id) = 1");
         });
         b.Property(x => x.Payload).HasColumnType("jsonb").IsRequired();
         b.Property(x => x.Error).HasMaxLength(500);
@@ -106,5 +107,6 @@ public class OperacionSyncConfiguration : IEntityTypeConfiguration<OperacionSync
         b.HasIndex(x => new { x.FarmaciaId, x.Estado });
         b.Ref<OperacionSync, Usuario>(nameof(OperacionSync.UsuarioId));
         b.Ref<OperacionSync, Farmacia>(nameof(OperacionSync.FarmaciaId));
+        b.Ref<OperacionSync, Almacen>(nameof(OperacionSync.AlmacenId));
     }
 }

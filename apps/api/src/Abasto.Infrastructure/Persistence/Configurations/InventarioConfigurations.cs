@@ -21,9 +21,13 @@ public class InventarioConfiguration : IEntityTypeConfiguration<Inventario>
         });
 
         b.Property(x => x.Cantidad).HasPrecision(14, 2);
-        b.Property(x => x.PrecioUnitario).HasPrecision(14, 2);
+        // Ocho decimales: en el almacén sale de dividir el monto entre la cantidad, y al multiplicar debe dar el monto
+        b.Property(x => x.PrecioUnitario).HasPrecision(20, 8);
         b.Property(x => x.Minimo).HasPrecision(14, 2);
         b.Property(x => x.Maximo).HasPrecision(14, 2);
+        b.Property(x => x.Ubicacion).HasMaxLength(120);
+        // Columna de sistema de PostgreSQL: impide que dos operaciones simultáneas se pisen
+        b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").IsRowVersion();
         b.Property(x => x.MontoTotal).HasPrecision(14, 2)
             .HasComputedColumnSql("cantidad * precio_unitario", stored: true);
 
@@ -62,7 +66,25 @@ public class MovimientoInventarioConfiguration : IEntityTypeConfiguration<Movimi
 
         b.HasOne(x => x.Inventario).WithMany(i => i.Movimientos).HasForeignKey(x => x.InventarioId)
             .OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Lote).WithMany().HasForeignKey(x => x.LoteId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<Usuario>().WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class LoteInventarioConfiguration : IEntityTypeConfiguration<LoteInventario>
+{
+    public void Configure(EntityTypeBuilder<LoteInventario> b)
+    {
+        b.ToTable("lotes_inventario", t =>
+            t.HasCheckConstraint("ck_lotes_inventario_cantidad", "cantidad >= 0"));
+
+        b.Property(x => x.Codigo).HasMaxLength(50).IsRequired();
+        b.Property(x => x.Cantidad).HasPrecision(14, 2);
+        b.HasIndex(x => new { x.InventarioId, x.Codigo }).IsUnique();
+        b.HasIndex(x => x.FechaVencimiento);
+
+        b.HasOne(x => x.Inventario).WithMany(i => i.Lotes).HasForeignKey(x => x.InventarioId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
 
