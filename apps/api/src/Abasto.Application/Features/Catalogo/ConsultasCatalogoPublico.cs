@@ -1,7 +1,11 @@
+using System.Text.RegularExpressions;
 using Abasto.Application.Common.Abstractions;
 using Abasto.Application.Common.Excepciones;
+using Abasto.Application.Common.Extensions;
+using Abasto.Application.Features.Existencias;
 using Abasto.Domain.Entities;
 using Abasto.Domain.Enums;
+using Abasto.Domain.Rules;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +21,16 @@ public sealed record PaginaDto<T>(
     int Pagina,
     int TamanoPagina,
     int TotalPaginas);
+
+/// <summary>Página de productos encontrados.</summary>
+/// <param name="Aproximada">Nada coincidía con lo escrito y se devuelven nombres parecidos: hay que avisarlo.</param>
+public sealed record PaginaProductosDto(
+    IReadOnlyList<ProductoResumenDto> Items,
+    int Total,
+    int Pagina,
+    int TamanoPagina,
+    int TotalPaginas,
+    bool Aproximada);
 
 /// <summary>Resumen de un producto incluido en los resultados de búsqueda.</summary>
 public sealed record ProductoResumenDto(
@@ -225,7 +239,7 @@ public sealed record BuscarProductosQuery(
     int Pagina,
     int TamanoPagina,
     TipoProducto? Tipo = null)
-    : IRequest<PaginaDto<ProductoResumenDto>>;
+    : IRequest<PaginaProductosDto>;
 
 public sealed class BuscarProductosQueryValidator : AbstractValidator<BuscarProductosQuery>
 {
@@ -237,35 +251,30 @@ public sealed class BuscarProductosQueryValidator : AbstractValidator<BuscarProd
     }
 }
 
-public sealed class BuscarProductosHandler(IAbastoDbContext db)
-    : IRequestHandler<BuscarProductosQuery, PaginaDto<ProductoResumenDto>>
+public sealed partial class BuscarProductosHandler(IAbastoDbContext db, TimeProvider reloj)
+    : IRequestHandler<BuscarProductosQuery, PaginaProductosDto>
 {
-    public async Task<PaginaDto<ProductoResumenDto>> Handle(BuscarProductosQuery q, CancellationToken ct)
+    public async Task<PaginaProductosDto> Handle(BuscarProductosQuery q, CancellationToken ct)
     {
         var productos = db.Productos.AsNoTracking().Where(p => p.Activo);
         if (q.Tipo is { } tipo)
             productos = productos.Where(p => p.Tipo == tipo);
 
-        var consulta = q.Consulta?.Trim().ToLowerInvariant();
+        // «500mg» se busca igual que «500 mg»
+        var terminos = NumeroOPalabra().Matches(q.Consulta ?? "").Select(m => m.Value).Distinct().ToList();
 
-        if (!string.IsNullOrEmpty(consulta))
+        var encontrados = terminos.Aggregate(productos, ConTermino);
+        var total = await encontrados.CountAsync(ct);
+        var aproximada = false;
+        if (total == 0 && terminos.Any(t => ErroresTolerados(t) > 0))
         {
-            foreach (var termino in consulta.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-            {
-                productos = productos.Where(p =>
-                    p.Codigo.ToLower().Contains(termino)
-                    || p.Nombre.ToLower().Contains(termino)
-                    || (p.NombreComercial != null && p.NombreComercial.ToLower().Contains(termino))
-                    || (p.Concentracion != null && p.Concentracion.ToLower().Contains(termino))
-                    || p.PrincipiosActivos.Any(pa =>
-                        pa.PrincipioActivo.Nombre.ToLower().Contains(termino)));
-            }
+            encontrados = terminos.Aggregate(productos, ConTerminoParecido);
+            total = await encontrados.CountAsync(ct);
+            aproximada = total > 0;
         }
 
-        var total = await productos.CountAsync(ct);
-        var items = await productos
-            .OrderBy(p => p.Nombre)
-            .ThenBy(p => p.Codigo)
+        var hoy = reloj.HoyEnCuba();
+        var items = await Ordenar(encontrados, terminos, aproximada)
             .Skip((q.Pagina - 1) * q.TamanoPagina)
             .Take(q.TamanoPagina)
             .Select(p => new ProductoResumenDto(
@@ -285,10 +294,56 @@ public sealed class BuscarProductosHandler(IAbastoDbContext db)
                     .OrderBy(pa => pa.PrincipioActivo.Nombre)
                     .Select(pa => pa.PrincipioActivo.Nombre)
                     .ToList(),
-                db.Inventarios.Count(i => i.ProductoId == p.Id && i.FarmaciaId != null && i.Cantidad > 0)))
+                db.Inventarios.Count(i => i.ProductoId == p.Id && i.FarmaciaId != null
+                    && i.Cantidad > i.Lotes.Where(l => l.FechaVencimiento < hoy).Sum(l => l.Cantidad))))
             .ToListAsync(ct);
 
-        return Paginar(items, total, q.Pagina, q.TamanoPagina);
+        var pagina = Paginar(items, total, q.Pagina, q.TamanoPagina);
+        return new PaginaProductosDto(
+            pagina.Items, pagina.Total, pagina.Pagina, pagina.TamanoPagina, pagina.TotalPaginas, aproximada);
+    }
+
+    [GeneratedRegex(@"\d+|[^\d\s]+")]
+    private static partial Regex NumeroOPalabra();
+
+    /// <summary>Las dosis, los códigos y las palabras cortas no se aproximan: 50 mg no es 500 mg.</summary>
+    private static int ErroresTolerados(string termino) =>
+        !termino.All(char.IsLetter) ? 0 : termino.Length switch { < 4 => 0, < 7 => 1, _ => 2 };
+
+    private static IQueryable<Producto> ConTermino(IQueryable<Producto> productos, string termino) =>
+        productos.Where(p =>
+            BusquedaTexto.Normalizar(p.Codigo).Contains(BusquedaTexto.Normalizar(termino))
+            || BusquedaTexto.Normalizar(p.Nombre).Contains(BusquedaTexto.Normalizar(termino))
+            || BusquedaTexto.Normalizar(p.NombreComercial ?? "").Contains(BusquedaTexto.Normalizar(termino))
+            || BusquedaTexto.Normalizar(p.Concentracion ?? "").Contains(BusquedaTexto.Normalizar(termino))
+            || p.PrincipiosActivos.Any(pa =>
+                BusquedaTexto.Normalizar(pa.PrincipioActivo.Nombre).Contains(BusquedaTexto.Normalizar(termino))));
+
+    private static IQueryable<Producto> ConTerminoParecido(IQueryable<Producto> productos, string termino)
+    {
+        var tolerados = ErroresTolerados(termino);
+        if (tolerados == 0) return ConTermino(productos, termino);
+        // Una coincidencia exacta tiene distancia 0 salvo que empiece a media palabra
+        return productos.Where(p =>
+            BusquedaTexto.Normalizar(p.Nombre).Contains(BusquedaTexto.Normalizar(termino))
+            || BusquedaTexto.Distancia(termino, p.Nombre + " " + (p.NombreComercial ?? "")) <= tolerados
+            || p.PrincipiosActivos.Any(pa =>
+                BusquedaTexto.Distancia(termino, pa.PrincipioActivo.Nombre) <= tolerados));
+    }
+
+    /// <summary>Primero lo más parecido o lo que empieza por lo escrito; después, por nombre.</summary>
+    private static IQueryable<Producto> Ordenar(
+        IQueryable<Producto> productos, List<string> terminos, bool aproximada)
+    {
+        var principal = terminos.FirstOrDefault(t => !aproximada || ErroresTolerados(t) > 0);
+        if (principal is null) return productos.OrderBy(p => p.Nombre).ThenBy(p => p.Codigo);
+
+        var ordenados = aproximada
+            ? productos.OrderBy(p =>
+                BusquedaTexto.Distancia(principal, p.Nombre + " " + (p.NombreComercial ?? "")))
+            : productos.OrderBy(p =>
+                BusquedaTexto.Normalizar(p.Nombre).StartsWith(BusquedaTexto.Normalizar(principal)) ? 0 : 1);
+        return ordenados.ThenBy(p => p.Nombre).ThenBy(p => p.Codigo);
     }
 
     internal static PaginaDto<T> Paginar<T>(IReadOnlyList<T> items, int total, int pagina, int tamanoPagina) =>
@@ -297,7 +352,7 @@ public sealed class BuscarProductosHandler(IAbastoDbContext db)
 
 public sealed record ObtenerProductoQuery(Guid ProductoId) : IRequest<ProductoDetalleDto>;
 
-public sealed class ObtenerProductoHandler(IAbastoDbContext db)
+public sealed class ObtenerProductoHandler(IAbastoDbContext db, TimeProvider reloj)
     : IRequestHandler<ObtenerProductoQuery, ProductoDetalleDto>
 {
     public async Task<ProductoDetalleDto> Handle(ObtenerProductoQuery q, CancellationToken ct)
@@ -312,8 +367,10 @@ public sealed class ObtenerProductoHandler(IAbastoDbContext db)
         if (producto is null)
             throw new NoEncontradoException("El producto solicitado no existe.");
 
+        var hoy = reloj.HoyEnCuba();
         var farmaciasConExistencia = await db.Inventarios.AsNoTracking()
-            .CountAsync(i => i.ProductoId == producto.Id && i.FarmaciaId != null && i.Cantidad > 0, ct);
+            .CountAsync(i => i.ProductoId == producto.Id && i.FarmaciaId != null
+                && i.Cantidad > i.Lotes.Where(l => l.FechaVencimiento < hoy).Sum(l => l.Cantidad), ct);
 
         var alternativas = await (
             from alternativa in db.AlternativasProducto.AsNoTracking()
@@ -430,6 +487,9 @@ public sealed class BuscarDisponibilidadHandler(IAbastoDbContext db, TimeProvide
                     || h.CierraA < h.AbreA && (hora >= h.AbreA || hora < h.CierraA))));
         }
 
+        var umbrales = await UmbralesInventario.CargarAsync(db, ct);
+        var ahora = reloj.GetUtcNow().UtcDateTime;
+        var hoy = reloj.HoyEnCuba();
         var inventarios = db.Inventarios.AsNoTracking()
             .Where(i => i.ProductoId == q.ProductoId && i.FarmaciaId != null);
         var disponibilidad =
@@ -441,15 +501,18 @@ public sealed class BuscarDisponibilidadHandler(IAbastoDbContext db, TimeProvide
                 Farmacia = farmacia,
                 Municipio = farmacia.Municipio.Nombre,
                 Inventario = inventario,
+                // Lo vencido sigue en el estante, pero para el ciudadano no está disponible
+                Vencida = db.LotesInventario
+                    .Where(l => l.InventarioId == inventario.Id && l.FechaVencimiento < hoy)
+                    .Sum(l => l.Cantidad),
             };
         if (q.SoloStockVerificado)
         {
+            var verificadaDesde = ahora.AddHours(-umbrales.HorasVerificada);
             disponibilidad = disponibilidad.Where(x =>
                 x.Inventario != null
-                && x.Inventario.Cantidad > 0
-                && (x.Inventario.EstadoDisponibilidad == EstadoDisponibilidad.Disponible
-                    || x.Inventario.EstadoDisponibilidad == EstadoDisponibilidad.BajoStock)
-                && x.Inventario.NivelConfianza == NivelConfianza.Verificada);
+                && x.Inventario.Cantidad > x.Vencida
+                && x.Inventario.UltimaActualizacionEn >= verificadaDesde);
         }
 
         Point? origen = q.Latitud is { } latitud && q.Longitud is { } longitud
@@ -482,11 +545,17 @@ public sealed class BuscarDisponibilidadHandler(IAbastoDbContext db, TimeProvide
             x.Farmacia.Ubicacion.Y,
             x.Farmacia.Ubicacion.X,
             origen is null ? null : DistanciaMetros(origen, x.Farmacia.Ubicacion),
-            x.Inventario?.Cantidad,
+            x.Inventario?.Cantidad - x.Vencida,
             x.Inventario?.Minimo,
             x.Inventario?.Maximo,
-            x.Inventario?.EstadoDisponibilidad ?? EstadoDisponibilidad.SinInformacion,
-            x.Inventario?.NivelConfianza ?? NivelConfianza.Desactualizada,
+            x.Inventario is null
+                ? EstadoDisponibilidad.SinInformacion
+                : ReglasInventario.CalcularDisponibilidad(
+                    x.Inventario.Cantidad - x.Vencida, x.Inventario.Minimo, x.Inventario.Maximo, umbrales.BajoPct),
+            x.Inventario is null
+                ? NivelConfianza.Desactualizada
+                : ReglasInventario.CalcularConfianza(
+                    x.Inventario.UltimaActualizacionEn, ahora, umbrales.HorasVerificada, umbrales.HorasDesactualizada),
             AFechaUtc(x.Inventario?.UltimaActualizacionEn)))
             .ToList();
 

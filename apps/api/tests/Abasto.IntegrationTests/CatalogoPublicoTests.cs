@@ -1,5 +1,6 @@
 using Abasto.Application.Features.Catalogo;
 using Abasto.Application.Common.Abstractions;
+using Abasto.Domain.Entities;
 using Abasto.Domain.Enums;
 using Abasto.Infrastructure.Identity;
 using Abasto.Infrastructure.Persistence.Seed;
@@ -42,7 +43,7 @@ public class CatalogoPublicoTests(BaseDatosFixture bd)
         await PrepararDatos();
         await using var db = bd.CrearContexto();
 
-        var pagina = await new BuscarProductosHandler(db).Handle(
+        var pagina = await new BuscarProductosHandler(db, TimeProvider.System).Handle(
             new BuscarProductosQuery("Amoxicilina 500 mg", 1, 1),
             CancellationToken.None);
 
@@ -53,13 +54,98 @@ public class CatalogoPublicoTests(BaseDatosFixture bd)
         Assert.Contains("Amoxicilina", producto.PrincipiosActivos);
     }
 
+    private async Task<PaginaProductosDto> Buscar(string consulta)
+    {
+        await PrepararDatos();
+        await using var db = bd.CrearContexto();
+        return await new BuscarProductosHandler(db, TimeProvider.System).Handle(
+            new BuscarProductosQuery(consulta, 1, 20), CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData("paracetmol", "MED-0001")]
+    [InlineData("parasetamol", "MED-0001")]
+    [InlineData("paracetm", "MED-0001")]
+    [InlineData("ibuporfeno", "MED-0002")]
+    [InlineData("amoxisilina 500mg", "MED-0003")]
+    [InlineData("omeprasol", "MED-0008")]
+    public async Task Buscar_productos_tolera_errores_leves_y_lo_indica(string consulta, string codigo)
+    {
+        var pagina = await Buscar(consulta);
+
+        Assert.Contains(pagina.Items, p => p.Codigo == codigo);
+        Assert.True(pagina.Aproximada);
+    }
+
+    [Theory]
+    [InlineData("termometro", "INS-0001")]
+    [InlineData("GASA ESTERIL", "INS-0003")]
+    [InlineData("paracetamol 500mg", "MED-0001")]
+    [InlineData("paracétamol", "MED-0001")]
+    [InlineData("med-0007", "MED-0007")]
+    public async Task Buscar_productos_ignora_tildes_y_mayusculas(string consulta, string codigo)
+    {
+        var pagina = await Buscar(consulta);
+
+        Assert.Contains(pagina.Items, p => p.Codigo == codigo);
+        Assert.False(pagina.Aproximada);
+    }
+
+    [Theory]
+    [InlineData("paracetmol 999999")]
+    [InlineData("qwertyuiop")]
+    [InlineData("ibq")]
+    [InlineData("100%_")]
+    public async Task Buscar_productos_no_aproxima_dosis_ni_palabras_sin_parecido(string consulta)
+    {
+        var pagina = await Buscar(consulta);
+
+        Assert.Empty(pagina.Items);
+        Assert.False(pagina.Aproximada);
+    }
+
+    [Fact]
+    public async Task Buscar_productos_encuentra_por_nombre_comercial_y_principio_activo()
+    {
+        await PrepararDatos();
+        var letras = string.Concat(Guid.NewGuid().ToString("N").Select(c => (char)('a' + c % 26)));
+        var comercial = "Zu" + letras[..10];
+        var principio = "Wo" + letras[10..20];
+        Guid id;
+        await using (var db = bd.CrearContexto())
+        {
+            var producto = new Producto
+            {
+                Codigo = $"HU1-{letras[..8]}", Nombre = $"Genérico {letras[20..]}", NombreComercial = comercial,
+                Tipo = TipoProducto.Medicamento, Activo = true, CategoriaId = (await db.Categorias.FirstAsync()).Id,
+            };
+            db.Productos.Add(producto);
+            db.ProductosPrincipiosActivos.Add(new ProductoPrincipioActivo
+            {
+                Producto = producto, PrincipioActivo = new PrincipioActivo { Nombre = principio },
+            });
+            await db.SaveChangesAsync();
+            id = producto.Id;
+        }
+
+        foreach (var nombre in new[] { comercial, principio })
+        {
+            var exacta = await Buscar(nombre);
+            var conErrata = await Buscar(nombre.Remove(5, 1));
+
+            Assert.Equal(id, Assert.Single(exacta.Items).Id);
+            Assert.Contains(conErrata.Items, p => p.Id == id);
+            Assert.True(conErrata.Aproximada);
+        }
+    }
+
     [Fact]
     public async Task Buscar_productos_filtra_por_tipo_de_producto()
     {
         await PrepararDatos();
         await using var db = bd.CrearContexto();
 
-        var pagina = await new BuscarProductosHandler(db).Handle(
+        var pagina = await new BuscarProductosHandler(db, TimeProvider.System).Handle(
             new BuscarProductosQuery(null, 1, 100, TipoProducto.Medicamento),
             CancellationToken.None);
 
@@ -118,7 +204,11 @@ public class CatalogoPublicoTests(BaseDatosFixture bd)
             .Where(p => p.Codigo == "MED-0003")
             .Select(p => p.Id)
             .SingleAsync();
-        var pagina = await new BuscarDisponibilidadHandler(db, TimeProvider.System).Handle(
+        // La confianza depende de la antigüedad: se consulta en el instante del último dato
+        var ultimoDato = await db.Inventarios
+            .Where(i => i.ProductoId == productoId && i.FarmaciaId != null && i.Cantidad > 0)
+            .MaxAsync(i => i.UltimaActualizacionEn);
+        var pagina = await new BuscarDisponibilidadHandler(db, new RelojFijo(ultimoDato)).Handle(
             new BuscarDisponibilidadQuery(
                 productoId, null, null, null, null, true, false, null, 1, 100),
             CancellationToken.None);
@@ -217,7 +307,7 @@ public class CatalogoPublicoTests(BaseDatosFixture bd)
             .Where(p => p.Codigo == "MED-0003")
             .Select(p => p.Id)
             .SingleAsync();
-        var producto = await new ObtenerProductoHandler(db).Handle(
+        var producto = await new ObtenerProductoHandler(db, TimeProvider.System).Handle(
             new ObtenerProductoQuery(productoId),
             CancellationToken.None);
         var farmaciaId = await db.Farmacias
@@ -247,10 +337,5 @@ public class CatalogoPublicoTests(BaseDatosFixture bd)
         Assert.Contains(resultado.Errors, error => error.ErrorMessage.Contains("juntas"));
         Assert.Contains(resultado.Errors, error => error.PropertyName == "Pagina");
         Assert.Contains(resultado.Errors, error => error.PropertyName == "TamanoPagina");
-    }
-
-    private sealed class RelojFijo(DateTimeOffset instante) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => instante;
     }
 }
