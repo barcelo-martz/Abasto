@@ -1,5 +1,6 @@
 "use client";
 
+import { AuthShell } from "@/features/auth";
 import { RUTAS } from "@/config/routes";
 import { api } from "@/lib/api";
 import { Alert, Button, Spinner } from "@abasto/ui";
@@ -46,41 +47,41 @@ function VerificarCorreoPageContent() {
   }, [token]);
 
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-1.5rem)] max-w-lg items-center px-margin-mobile py-space-lg">
-      <section className="w-full rounded-3xl bg-surface-container-lowest p-space-xl shadow-overlay">
-        {estado === "cargando" && (
-          <div className="flex flex-col items-center gap-space-sm text-center">
-            <Spinner />
-            <h1 className="font-headline-md text-headline-md text-primary">
-              Verificando tu correo…
-            </h1>
-          </div>
-        )}
-        {estado === "verificado" && (
-          <Alert
-            tone="success"
-            title="Correo verificado"
-            description="Ya puedes iniciar sesión con tu cuenta."
-            actions={
-              <Button asChild size="sm">
-                <Link href={RUTAS.login}>Iniciar sesión</Link>
-              </Button>
-            }
-          />
-        )}
-        {estado === "error" && (
-          <Alert
-            tone="error"
-            title="No se pudo verificar el correo"
-            description={mensaje}
-            actions={
-              <Button asChild variant="tonal" size="sm">
-                <Link href={RUTAS.login}>Volver al inicio de sesión</Link>
-              </Button>
-            }
-          />
-        )}
-      </section>
-    </main>
+    <AuthShell
+      title="Verificación de correo"
+      pitch="Un paso más y tu cuenta queda lista"
+      back={{ href: RUTAS.login, label: "Volver al inicio de sesión" }}
+    >
+      {estado === "cargando" && (
+        <div className="flex flex-col items-center gap-space-sm text-center">
+          <Spinner />
+          <p className="font-headline-sm text-headline-sm text-primary">Verificando tu correo…</p>
+        </div>
+      )}
+      {estado === "verificado" && (
+        <Alert
+          tone="success"
+          title="Correo verificado"
+          description="Ya puedes iniciar sesión con tu cuenta."
+          actions={
+            <Button asChild size="sm">
+              <Link href={RUTAS.login}>Iniciar sesión</Link>
+            </Button>
+          }
+        />
+      )}
+      {estado === "error" && (
+        <Alert
+          tone="error"
+          title="No se pudo verificar el correo"
+          description={mensaje}
+          actions={
+            <Button asChild variant="tonal" size="sm">
+              <Link href={RUTAS.login}>Volver al inicio de sesión</Link>
+            </Button>
+          }
+        />
+      )}
+    </AuthShell>
   );
 }
