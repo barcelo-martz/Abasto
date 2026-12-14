@@ -1,73 +1,76 @@
 "use client";
 
-import { AREA_POR_ROL, MENU_POR_ROL } from "@/config/navigation";
+import { AREA_POR_ROL, ETIQUETA_ROL, ICONO_ROL, MENU_POR_ROL } from "@/config/navigation";
 import { RUTAS } from "@/config/routes";
-import { limpiarSesion, obtenerSesion } from "@/features/auth/session";
-import { api } from "@/lib/api";
+import { limpiarSesion, obtenerSesion, useSesion } from "@/features/auth/session";
 import {
-  AppShell,
-  Sidebar,
-  Topbar,
-  UserMenu,
-  sidebarPresets,
-  type SidebarPresetKey,
-} from "@abasto/ui";
+  AttentionNotice,
+  OfflineNotice,
+  olvidarInventarios,
+  SignOutDialog,
+  SyncQueueDialog,
+  SyncStatus,
+  useCola,
+  useEnLinea,
+  useSincronizacion,
+} from "@/features/sync";
+import { api } from "@/lib/api";
+import { AppShell, Sidebar, Topbar, UserMenu } from "@abasto/ui";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+
+const dentroDe = (pathname: string, area: string | undefined) =>
+  area !== undefined && (pathname === area || pathname.startsWith(`${area}/`));
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const sesion = useSesion();
+  const enLinea = useEnLinea();
+  const { cola } = useCola();
+  const [dialogo, setDialogo] = useState<"cola" | "salir" | null>(null);
+  // Solo farmacias y almacenes registran existencias
+  const gestionaInventario = Boolean(sesion?.usuario.farmaciaId ?? sesion?.usuario.almacenId);
+  useSincronizacion(gestionaInventario);
 
   useEffect(() => {
-    const sesion = obtenerSesion();
-    if (!sesion) {
-      if (pathname !== RUTAS.login) router.replace(RUTAS.login);
+    const actual = obtenerSesion();
+    if (!actual) {
+      router.replace(RUTAS.login);
       return;
     }
-    if (sesion.usuario.rol === "CIUDADANO") {
+    if (actual.usuario.rol === "CIUDADANO") {
       limpiarSesion();
       router.replace(RUTAS.login);
       return;
     }
 
-    const area = AREA_POR_ROL[sesion.usuario.rol];
-    const subrutaAdmin = area === RUTAS.admin && pathname.startsWith(`${area}/`);
-    if (area && pathname === "/") {
-      router.replace(area);
-      return;
-    }
-    if (
-      area &&
-      pathname !== area &&
-      pathname !== "/" &&
-      pathname !== RUTAS.perfil &&
-      !subrutaAdmin
-    ) {
-      router.replace(area);
-    }
+    // Cada rol se mueve solo por su área (y subrutas) y su perfil.
+    const area = AREA_POR_ROL[actual.usuario.rol];
+    if (area && pathname !== RUTAS.perfil && !dentroDe(pathname, area)) router.replace(area);
   }, [pathname, router]);
 
-  const sesion = obtenerSesion();
-  if (!sesion) return null;
-  if (sesion.usuario.rol === "CIUDADANO") return null;
+  if (!sesion || sesion.usuario.rol === "CIUDADANO") return null;
 
-  const area = AREA_POR_ROL[sesion.usuario.rol];
-  const subrutaAdmin = area === RUTAS.admin && pathname.startsWith(`${area}/`);
-  if (area && pathname !== area && pathname !== RUTAS.perfil && !subrutaAdmin) return null;
+  const { usuario, refreshToken } = sesion;
+  const area = AREA_POR_ROL[usuario.rol];
+  if (area && pathname !== RUTAS.perfil && !dentroDe(pathname, area)) return null;
 
-  const menu = MENU_POR_ROL[sesion.usuario.rol] ?? [];
-  const presetKey: SidebarPresetKey =
-    sesion.usuario.rol === "PERSONAL_FARMACIA"
-      ? "pharmacy"
-      : sesion.usuario.rol === "PERSONAL_ALMACEN"
-        ? "warehouse"
-        : sesion.usuario.rol === "SUPERVISOR_MUNICIPAL"
-          ? "supervisor"
-          : "admin";
-  const preset = sidebarPresets[presetKey];
-  const refreshToken = sesion.refreshToken;
+  const menu = MENU_POR_ROL[usuario.rol] ?? [];
+  // Activa la opción más específica que contiene la ruta.
+  const activa = menu
+    .filter((item) => dentroDe(pathname, item.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  const nombre = `${usuario.nombres} ${usuario.apellidos}`.trim();
+  const rol = ETIQUETA_ROL[usuario.rol];
+
+  function irAlAcceso() {
+    limpiarSesion();
+    olvidarInventarios();
+    router.replace(RUTAS.login);
+    router.refresh();
+  }
 
   async function cerrarSesion() {
     try {
@@ -75,9 +78,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     } catch {
       // Permitir cerrar localmente aunque la API no esté disponible.
     }
-    limpiarSesion();
-    router.replace(RUTAS.login);
-    router.refresh();
+    irAlAcceso();
   }
 
   return (
@@ -91,49 +92,54 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 label: item.texto,
                 href: item.href,
                 icon: item.icon,
-                active:
-                  pathname === item.href ||
-                  (item.href !== area && pathname.startsWith(`${item.href}/`)),
+                active: item === activa,
               })),
             },
           ]}
-          context={preset.context}
+          context={{ label: rol, icon: ICONO_ROL[usuario.rol] }}
           linkComponent={Link}
-          user={{
-            name: `${sesion.usuario.nombres} ${sesion.usuario.apellidos}`.trim(),
-            role: sesion.usuario.rol,
-          }}
+          user={{ name: nombre, role: usuario.correo }}
         />
       }
       topbar={(openMenu) => (
-        <Topbar
-          context={
-            <div className="flex items-center gap-2">
-              <div className="flex flex-col">
-                <span className="font-headline-sm text-[14px] text-primary">
-                  Gestión institucional
-                </span>
-                <span className="font-label-sm text-[11px] text-on-surface-variant">
-                  {preset.context.label}
-                </span>
-              </div>
-            </div>
-          }
-          onMenuClick={openMenu}
-          actions={
-            <UserMenu
-              name={`${sesion.usuario.nombres} ${sesion.usuario.apellidos}`.trim()}
-              subtitle={sesion.usuario.rol}
-              verified
-              linkComponent={Link}
-              onSignOut={cerrarSesion}
-              actions={[{ label: "Mi perfil", icon: "person", href: RUTAS.perfil }]}
-            />
-          }
-        />
+        <>
+          <Topbar
+            context={
+              <span className="truncate font-headline-sm text-headline-sm text-primary">
+                {pathname === RUTAS.perfil ? "Mi perfil" : activa?.texto}
+              </span>
+            }
+            onMenuClick={openMenu}
+            actions={
+              <>
+                {gestionaInventario && <SyncStatus onOpen={() => setDialogo("cola")} />}
+                <UserMenu
+                  name={nombre}
+                  subtitle={rol}
+                  verified
+                  linkComponent={Link}
+                  onSignOut={() =>
+                    gestionaInventario && (cola.length > 0 || !enLinea)
+                      ? setDialogo("salir")
+                      : void cerrarSesion()
+                  }
+                  actions={[{ label: "Mi perfil", icon: "person", href: RUTAS.perfil }]}
+                />
+              </>
+            }
+          />
+          {gestionaInventario && <OfflineNotice onOpen={() => setDialogo("cola")} />}
+        </>
       )}
     >
+      {gestionaInventario && (
+        <AttentionNotice onOpen={() => setDialogo("cola")} onSignIn={irAlAcceso} />
+      )}
       {children}
+      {dialogo === "cola" && <SyncQueueDialog onClose={() => setDialogo(null)} />}
+      {dialogo === "salir" && (
+        <SignOutDialog onClose={() => setDialogo(null)} onConfirm={() => void cerrarSesion()} />
+      )}
     </AppShell>
   );
 }

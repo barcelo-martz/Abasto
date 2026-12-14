@@ -1,5 +1,10 @@
-"use client";
+import { Spinner } from "@abasto/ui";
 
+/** El layout redirige al área de cada rol. */
 export default function InicioPage() {
-  return <p className="p-8 text-sm text-slate-600">Cargando…</p>;
+  return (
+    <div className="flex justify-center py-space-3xl">
+      <Spinner label="Abriendo tu área" />
+    </div>
+  );
 }
