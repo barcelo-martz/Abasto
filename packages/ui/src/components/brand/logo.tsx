@@ -34,12 +34,7 @@ export function Logo({
     <div
       role="img"
       aria-label="Abasto"
-      className={cn(
-        "inline-flex items-center gap-space-xs",
-        variant === "glass" &&
-          "rounded-xl bg-white/10 px-3 py-2 backdrop-blur-md ring-1 ring-white/20",
-        className,
-      )}
+      className={cn("inline-flex items-center gap-space-xs", className)}
       {...props}
     >
       {inner}

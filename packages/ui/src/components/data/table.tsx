@@ -29,7 +29,7 @@ export function TableHeader({ className, ...props }: HTMLAttributes<HTMLTableSec
   return (
     <thead
       className={cn(
-        "sticky top-0 z-20 bg-surface-container-low text-[11px] uppercase tracking-wider text-on-surface-variant shadow-[0_1px_0_rgba(195,198,207,0.4)]",
+        "sticky top-0 z-20 border-b border-outline-variant/50 bg-surface-container-lowest text-label-sm text-on-surface-variant",
         className,
       )}
       {...props}
@@ -49,30 +49,23 @@ export function TableBody({ className, ...props }: HTMLAttributes<HTMLTableSecti
   );
 }
 
-const rowVariants = cva(
-  [
-    "relative h-[var(--row-height)] transition-colors duration-150",
-    // barra lateral de acento en la primera celda
-    "[&>:first-child]:relative [&>:first-child]:before:absolute [&>:first-child]:before:inset-y-0 [&>:first-child]:before:left-0 [&>:first-child]:before:w-1.5 [&>:first-child]:before:bg-transparent [&>:first-child]:before:transition-colors [&>:first-child]:before:content-['']",
-  ],
-  {
-    variants: {
-      /** Estado semántico de la fila de inventario. */
-      tone: {
-        default: "hover:bg-surface-container-low/60 hover:[&>:first-child]:before:bg-secondary/60",
-        low: "bg-low-container/40 hover:bg-low-container/70 [&>:first-child]:before:bg-low-dot",
-        out: "bg-out-container/40 hover:bg-out-container/70 [&>:first-child]:before:bg-out-dot",
-        /** Cadena de frío 2–8 °C. */
-        cold: "bg-info-container/50 hover:bg-info-container [&>:first-child]:before:bg-primary-container",
-      },
-      selected: {
-        true: "bg-surface-container-low [&>:first-child]:before:bg-secondary",
-        false: "",
-      },
+const rowVariants = cva("relative h-[var(--row-height)] transition-colors duration-150", {
+  variants: {
+    /** Estado semántico de la fila de inventario. */
+    tone: {
+      default: "hover:bg-surface-container-low/60",
+      low: "bg-low-container/40 hover:bg-low-container/70",
+      out: "bg-out-container/40 hover:bg-out-container/70",
+      /** Cadena de frío 2–8 °C. */
+      cold: "bg-info-container/50 hover:bg-info-container",
     },
-    defaultVariants: { tone: "default", selected: false },
+    selected: {
+      true: "bg-surface-container-low",
+      false: "",
+    },
   },
-);
+  defaultVariants: { tone: "default", selected: false },
+});
 
 export interface TableRowProps
   extends HTMLAttributes<HTMLTableRowElement>, VariantProps<typeof rowVariants> {}
@@ -129,7 +122,7 @@ export function TableHead({
           type="button"
           onClick={onSort}
           className={cn(
-            "group flex items-center gap-1 uppercase tracking-wider transition-colors hover:text-primary",
+            "group flex cursor-pointer items-center gap-1 transition-colors hover:text-primary",
             active ? "text-primary" : "text-on-surface-variant",
           )}
         >
@@ -213,7 +206,7 @@ export function TableCard({ className, ...props }: HTMLAttributes<HTMLDivElement
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl bg-surface-container-lowest shadow-card",
+        "overflow-hidden rounded-2xl bg-surface-container-lowest shadow-card",
         className,
       )}
       {...props}

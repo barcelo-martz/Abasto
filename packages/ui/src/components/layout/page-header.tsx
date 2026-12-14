@@ -23,17 +23,19 @@ export function PageHeader({
 }: PageHeaderProps) {
   return (
     <div className={cn("flex flex-col gap-space-md", className)}>
-      <div className="flex flex-col gap-space-md lg:flex-row lg:items-end lg:justify-between">
-        <div className="flex max-w-3xl flex-col gap-space-xs">
+      <div className="flex flex-col gap-space-md lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 max-w-3xl flex-col gap-1">
           {eyebrow && <div className="flex flex-wrap items-center gap-space-xs">{eyebrow}</div>}
-          <h1 className="font-headline-xl-mobile text-headline-xl-mobile tracking-tight text-primary lg:font-headline-xl lg:text-headline-xl">
+          <h1 className="text-balance font-headline-xl-mobile text-headline-xl-mobile text-primary">
             {title}
           </h1>
           {description && (
             <p className="font-body-md text-body-md text-on-surface-variant">{description}</p>
           )}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-space-xs">{actions}</div>}
+        {actions && (
+          <div className="flex flex-wrap items-center gap-space-xs lg:shrink-0">{actions}</div>
+        )}
       </div>
       {tabs}
     </div>

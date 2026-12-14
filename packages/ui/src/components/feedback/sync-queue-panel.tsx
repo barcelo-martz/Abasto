@@ -83,7 +83,7 @@ export function SyncQueuePanel({
         <div>
           <h3 className="font-headline-sm text-headline-sm text-primary">{title}</h3>
           <p className="font-label-sm text-label-sm text-on-surface-variant">
-            {open} operaciones por enviar
+            {open === 1 ? "1 operación por enviar" : `${open} operaciones por enviar`}
           </p>
         </div>
         {onSyncAll && open > 0 && (
@@ -104,7 +104,7 @@ export function SyncQueuePanel({
             <div className="min-w-0 flex-1">
               <p className="truncate font-label-md text-label-md text-on-surface">{it.title}</p>
               {it.meta && (
-                <p className="truncate font-numeric-data text-numeric-data text-on-surface-variant">
+                <p className="font-numeric-data text-numeric-data text-on-surface-variant">
                   {it.meta}
                 </p>
               )}
@@ -124,7 +124,7 @@ export function SyncQueuePanel({
                 )}
               </div>
             )}
-            {it.status === "pending" && onRetry && (
+            {(it.status === "pending" || it.status === "conflict") && onRetry && (
               <Button size="sm" variant="tonal" onClick={() => onRetry(it)}>
                 Reintentar
               </Button>

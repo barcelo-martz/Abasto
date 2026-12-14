@@ -207,9 +207,16 @@
   --animate-fade-in: abasto-fade-in 180ms ease-out both;
   --animate-sheet-up: abasto-sheet-up 260ms var(--ease-out-soft) both;
   --animate-drawer-in: abasto-drawer-in 280ms var(--ease-out-soft) both;
+  --animate-sidebar-in: abasto-sidebar-in 280ms var(--ease-out-soft) both;
   --animate-toast-in: abasto-toast-in 240ms var(--ease-out-soft) both;
   --animate-indeterminate: abasto-indeterminate 1.4s ease-in-out infinite;
   --animate-check-pop: abasto-check-pop 360ms var(--ease-spring) both;
+  /* Entradas: `backwards` para no dejar transform residual que rompa sticky/fixed. */
+  --animate-rise: abasto-rise 800ms var(--ease-out-soft) backwards;
+  --animate-pop: abasto-pop 520ms var(--ease-spring) backwards;
+  --animate-draw: abasto-draw 2s cubic-bezier(0.65, 0, 0.35, 1) both;
+  --animate-radar: abasto-radar 3s ease-out infinite;
+  --animate-scan: abasto-scan 2.4s cubic-bezier(0.65, 0, 0.35, 1) both;
 
   @keyframes abasto-shimmer {
     0% {
@@ -253,6 +260,14 @@
       transform: none;
     }
   }
+  @keyframes abasto-sidebar-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: none;
+    }
+  }
   @keyframes abasto-toast-in {
     from {
       opacity: 0;
@@ -269,6 +284,51 @@
     }
     100% {
       transform: translateX(350%);
+    }
+  }
+  @keyframes abasto-rise {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+  }
+  @keyframes abasto-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+  }
+  /* Para trazos SVG con pathLength="1" y stroke-dasharray="1". */
+  @keyframes abasto-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes abasto-radar {
+    from {
+      opacity: 0.55;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 0;
+      transform: scale(3.2);
+    }
+  }
+  @keyframes abasto-scan {
+    0% {
+      top: 0;
+      opacity: 0;
+    }
+    10%,
+    90% {
+      opacity: 1;
+    }
+    100% {
+      top: 100%;
+      opacity: 0;
     }
   }
   @keyframes abasto-check-pop {
@@ -345,6 +405,36 @@
   animation: var(--animate-shimmer);
 }
 
+/* Aparición al hacer scroll: la gestiona el componente <Reveal>. */
+[data-reveal] {
+  --reveal-x: 0;
+  --reveal-y: 32px;
+  --reveal-scale: 1;
+}
+[data-reveal][data-reveal-from="left"] {
+  --reveal-x: -40px;
+  --reveal-y: 0;
+}
+[data-reveal][data-reveal-from="right"] {
+  --reveal-x: 40px;
+  --reveal-y: 0;
+}
+[data-reveal][data-reveal-from="scale"] {
+  --reveal-y: 0;
+  --reveal-scale: 0.94;
+}
+@media screen {
+  [data-reveal="pending"] {
+    opacity: 0;
+    transform: translate(var(--reveal-x), var(--reveal-y)) scale(var(--reveal-scale));
+  }
+}
+[data-reveal="shown"] {
+  transition:
+    opacity 700ms ease-out var(--reveal-delay, 0ms),
+    transform 900ms var(--ease-out-soft) var(--reveal-delay, 0ms);
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
@@ -365,6 +455,7 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }

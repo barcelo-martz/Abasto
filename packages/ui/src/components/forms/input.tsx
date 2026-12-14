@@ -9,7 +9,7 @@ export type FieldState = "default" | "error" | "success";
 
 /** Contenedor visual compartido por todos los controles de texto. */
 export const fieldShell = cva(
-  "flex w-full items-center overflow-hidden rounded-xl bg-surface-container-lowest shadow-card-sm transition-shadow",
+  "flex w-full items-center overflow-hidden rounded-xl bg-surface-container-lowest shadow-[0_0_0_1px_#8b9099] transition-shadow",
   {
     variants: {
       state: {
@@ -75,7 +75,7 @@ export function Input({
     >
       {leading}
       {leadingIcon && (
-        <span className="ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-on-secondary">
+        <span className="ml-space-sm flex shrink-0 items-center justify-center text-on-surface-variant">
           <Icon name={leadingIcon} size={20} />
         </span>
       )}
