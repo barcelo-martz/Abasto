@@ -25,7 +25,7 @@ internal sealed class UsuarioFalso : ICurrentUser
 [Collection(BaseDatosColeccion.Nombre)]
 public class AlcanceFarmaciaTests(BaseDatosFixture bd)
 {
-    private static string S() => Guid.NewGuid().ToString("N")[..8];
+    private static string S() => "x" + Guid.NewGuid().ToString("N")[..7];
 
     private static Farmacia NuevaFarmacia(string s, Guid municipioId, Guid? almacenId) => new()
     {

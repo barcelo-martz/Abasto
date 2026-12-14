@@ -59,6 +59,8 @@ public class AlmacenConfiguration : IEntityTypeConfiguration<Almacen>
         b.HasIndex(x => x.Codigo).IsUnique();
         b.HasOne(x => x.Provincia).WithMany().HasForeignKey(x => x.ProvinciaId)
             .OnDelete(DeleteBehavior.Restrict);
+        b.HasOne(x => x.Municipio).WithMany().HasForeignKey(x => x.MunicipioId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
 

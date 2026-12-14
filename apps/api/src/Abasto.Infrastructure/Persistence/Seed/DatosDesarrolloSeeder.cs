@@ -13,7 +13,8 @@ public sealed class DatosDesarrolloSeeder(
     AbastoDbContext db, IContrasenaHasher hasher, TimeProvider reloj, IConfiguration config,
     ILogger<DatosDesarrolloSeeder> logger)
 {
-    private sealed record DefAlmacen(string Codigo, string Nombre, string Direccion);
+    private sealed record DefAlmacen(
+        string Codigo, string Nombre, int Municipio, string Direccion, double Lat, double Lng);
 
     private sealed record DefFarmacia(
         string Codigo, string Nombre, int Municipio, string Almacen, string Direccion, double Lat, double Lng);
@@ -32,8 +33,8 @@ public sealed class DatosDesarrolloSeeder(
 
     private static readonly DefAlmacen[] DefAlmacenes =
     [
-        new("AL-001", "Droguería Habana Centro (prueba)", "Calle Infanta 100, Plaza de la Revolución"),
-        new("AL-002", "Droguería Habana Este (prueba)", "Calzada de Monte 500, Habana Vieja"),
+        new("AL-001", "Droguería Habana Centro (prueba)", 1, "Calle Infanta 100, Plaza de la Revolución", 23.1372, -82.3790),
+        new("AL-002", "Droguería Habana Este (prueba)", 3, "Calzada de Monte 500, Habana Vieja", 23.1310, -82.3600),
     ];
 
     private static readonly DefFarmacia[] DefFarmacias =
@@ -137,7 +138,7 @@ public sealed class DatosDesarrolloSeeder(
 
     private async Task<Dictionary<string, Almacen>> AsegurarAlmacenes(CancellationToken ct)
     {
-        var provinciaId = TerritorioSeed.Provincias()[0].Id;
+        var municipios = TerritorioSeed.Municipios();
         var existentes = await db.Almacenes.ToDictionaryAsync(a => a.Codigo, ct);
 
         foreach (var d in DefAlmacenes.Where(d => !existentes.ContainsKey(d.Codigo)))
@@ -145,7 +146,8 @@ public sealed class DatosDesarrolloSeeder(
             var almacen = new Almacen
             {
                 Codigo = d.Codigo, Nombre = d.Nombre, Direccion = d.Direccion,
-                ProvinciaId = provinciaId, Estado = EstadoUnidad.Activa,
+                ProvinciaId = municipios[d.Municipio].ProvinciaId, MunicipioId = municipios[d.Municipio].Id,
+                Ubicacion = new Point(d.Lng, d.Lat) { SRID = 4326 }, Estado = EstadoUnidad.Activa,
             };
             db.Almacenes.Add(almacen);
             existentes[d.Codigo] = almacen;
@@ -354,13 +356,32 @@ public sealed class DatosDesarrolloSeeder(
 
         if (cantidad <= 0) return;
 
-        db.MovimientosInventario.Add(new MovimientoInventario
+        // Dos lotes por producto: el primero vence antes, para poder probar los avisos
+        var n = db.ChangeTracker.Entries<Inventario>().Count();
+        var hoy = DateOnly.FromDateTime(ahora);
+        var caduca = producto.Tipo == TipoProducto.Medicamento;
+        var primero = Math.Max(1, Math.Round(cantidad / 3));
+        var acumulado = 0m;
+        foreach (var (letra, parte, dias) in new[]
+                 { ("A", primero, 15 + n % 12 * 30), ("B", cantidad - primero, 400 + n % 10 * 30) })
         {
-            Inventario = inventario, Tipo = TipoMovimiento.CargaInicial,
-            Cantidad = cantidad, CantidadAnterior = 0, CantidadPosterior = cantidad,
-            PrecioUnitario = precio, MontoTotal = cantidad * precio,
-            Motivo = "Carga inicial de datos de prueba", OrigenDato = OrigenDato.Sistema,
-            UsuarioId = usuarioId, FechaOperacion = actualizado,
-        });
+            if (parte <= 0) continue;
+            var lote = new LoteInventario
+            {
+                Inventario = inventario, Codigo = $"LT-{producto.Codigo[^4..]}{letra}",
+                FechaVencimiento = caduca ? hoy.AddDays(dias) : null, Cantidad = parte,
+            };
+            db.LotesInventario.Add(lote);
+            db.MovimientosInventario.Add(new MovimientoInventario
+            {
+                Inventario = inventario, Lote = lote, Tipo = TipoMovimiento.CargaInicial,
+                Cantidad = parte, CantidadAnterior = acumulado, CantidadPosterior = acumulado + parte,
+                PrecioUnitario = precio, MontoTotal = parte * precio,
+                Motivo = "Carga inicial de datos de prueba", OrigenDato = OrigenDato.Sistema,
+                UsuarioId = usuarioId, FechaOperacion = actualizado,
+            });
+            acumulado += parte;
+        }
+        inventario.Ubicacion = $"Estante {(char)('A' + n % 4)}-{n % 8 + 1:00}";
     }
 }

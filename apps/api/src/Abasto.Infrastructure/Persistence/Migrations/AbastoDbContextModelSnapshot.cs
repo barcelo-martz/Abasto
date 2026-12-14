@@ -21,8 +21,12 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "fuzzystrmatch");
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.HasSequence("distribuciones_codigo_seq");
 
             modelBuilder.Entity("Abasto.Domain.Entities.AlertaTemprana", b =>
                 {
@@ -129,6 +133,10 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("estado");
 
+                    b.Property<Guid?>("MunicipioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("municipio_id");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -154,6 +162,9 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                     b.HasIndex("Codigo")
                         .IsUnique()
                         .HasDatabaseName("ix_almacenes_codigo");
+
+                    b.HasIndex("MunicipioId")
+                        .HasDatabaseName("ix_almacenes_municipio_id");
 
                     b.HasIndex("ProvinciaId")
                         .HasDatabaseName("ix_almacenes_provincia_id");
@@ -533,9 +544,11 @@ namespace Abasto.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Codigo")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
-                        .HasColumnName("codigo");
+                        .HasColumnName("codigo")
+                        .HasDefaultValueSql("'D-' || lpad(nextval('distribuciones_codigo_seq')::text, 6, '0')");
 
                     b.Property<Guid?>("ConfirmadaPorId")
                         .HasColumnType("uuid")
@@ -567,6 +580,11 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("monto_total");
 
+                    b.Property<string>("NotaCierre")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("nota_cierre");
+
                     b.Property<string>("Observaciones")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -575,6 +593,12 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("RegistradaPorId")
                         .HasColumnType("uuid")
                         .HasColumnName("registrada_por_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_distribuciones");
@@ -592,11 +616,11 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                     b.HasIndex("ConfirmadaPorId")
                         .HasDatabaseName("ix_distribuciones_confirmada_por_id");
 
-                    b.HasIndex("FarmaciaId")
-                        .HasDatabaseName("ix_distribuciones_farmacia_id");
-
                     b.HasIndex("RegistradaPorId")
                         .HasDatabaseName("ix_distribuciones_registrada_por_id");
+
+                    b.HasIndex("FarmaciaId", "Estado")
+                        .HasDatabaseName("ix_distribuciones_farmacia_id_estado");
 
                     b.ToTable("distribuciones", null, t =>
                         {
@@ -625,6 +649,12 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("cantidad_recibida");
 
+                    b.Property<string>("CodigoLote")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo_lote");
+
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("creado_en");
@@ -632,6 +662,10 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("DistribucionId")
                         .HasColumnType("uuid")
                         .HasColumnName("distribucion_id");
+
+                    b.Property<DateOnly?>("FechaVencimiento")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_vencimiento");
 
                     b.Property<decimal>("MontoTotal")
                         .HasPrecision(14, 2)
@@ -653,9 +687,9 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProductoId")
                         .HasDatabaseName("ix_distribuciones_detalle_producto_id");
 
-                    b.HasIndex("DistribucionId", "ProductoId")
+                    b.HasIndex("DistribucionId", "ProductoId", "CodigoLote")
                         .IsUnique()
-                        .HasDatabaseName("ix_distribuciones_detalle_distribucion_id_producto_id");
+                        .HasDatabaseName("ix_distribuciones_detalle_distribucion_id_producto_id_codigo_l");
 
                     b.ToTable("distribuciones_detalle", (string)null);
                 });
@@ -1069,17 +1103,28 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .HasColumnName("origen_dato");
 
                     b.Property<decimal>("PrecioUnitario")
-                        .HasPrecision(14, 2)
-                        .HasColumnType("numeric(14,2)")
+                        .HasPrecision(20, 8)
+                        .HasColumnType("numeric(20,8)")
                         .HasColumnName("precio_unitario");
 
                     b.Property<Guid>("ProductoId")
                         .HasColumnType("uuid")
                         .HasColumnName("producto_id");
 
+                    b.Property<string>("Ubicacion")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("ubicacion");
+
                     b.Property<DateTime>("UltimaActualizacionEn")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ultima_actualizacion_en");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("Id")
                         .HasName("pk_inventarios");
@@ -1335,6 +1380,56 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                     b.ToTable("listas_medicamentos_items", (string)null);
                 });
 
+            modelBuilder.Entity("Abasto.Domain.Entities.LoteInventario", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("ActualizadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizado_en");
+
+                    b.Property<decimal>("Cantidad")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("cantidad");
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<DateOnly?>("FechaVencimiento")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_vencimiento");
+
+                    b.Property<Guid>("InventarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_lotes_inventario");
+
+                    b.HasIndex("FechaVencimiento")
+                        .HasDatabaseName("ix_lotes_inventario_fecha_vencimiento");
+
+                    b.HasIndex("InventarioId", "Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_lotes_inventario_inventario_id_codigo");
+
+                    b.ToTable("lotes_inventario", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lotes_inventario_cantidad", "cantidad >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Abasto.Domain.Entities.MensajeContacto", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1450,6 +1545,10 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("inventario_id");
 
+                    b.Property<Guid?>("LoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("lote_id");
+
                     b.Property<decimal>("MontoTotal")
                         .HasPrecision(14, 2)
                         .HasColumnType("numeric(14,2)")
@@ -1494,6 +1593,9 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_movimientos_inventario_id_cliente")
                         .HasFilter("id_cliente IS NOT NULL");
+
+                    b.HasIndex("LoteId")
+                        .HasDatabaseName("ix_movimientos_inventario_lote_id");
 
                     b.HasIndex("UsuarioId")
                         .HasDatabaseName("ix_movimientos_inventario_usuario_id");
@@ -1765,6 +1867,10 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("actualizado_en");
 
+                    b.Property<Guid?>("AlmacenId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("almacen_id");
+
                     b.Property<DateTime>("CreadaEnCliente")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("creada_en_cliente");
@@ -1783,7 +1889,7 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("estado");
 
-                    b.Property<Guid>("FarmaciaId")
+                    b.Property<Guid?>("FarmaciaId")
                         .HasColumnType("uuid")
                         .HasColumnName("farmacia_id");
 
@@ -1812,6 +1918,9 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_operaciones_sync");
 
+                    b.HasIndex("AlmacenId")
+                        .HasDatabaseName("ix_operaciones_sync_almacen_id");
+
                     b.HasIndex("IdCliente")
                         .IsUnique()
                         .HasDatabaseName("ix_operaciones_sync_id_cliente");
@@ -1827,6 +1936,8 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_operaciones_sync_estado", "estado IN ('PENDIENTE', 'APLICADA', 'CONFLICTO', 'RECHAZADA')");
 
                             t.HasCheckConstraint("ck_operaciones_sync_tipo", "tipo IN ('ACTUALIZAR_STOCK', 'REGISTRAR_DISPENSACION', 'REGISTRAR_AJUSTE')");
+
+                            t.HasCheckConstraint("ck_operaciones_sync_unidad", "num_nonnulls(farmacia_id, almacen_id) = 1");
                         });
                 });
 
@@ -3051,12 +3162,20 @@ namespace Abasto.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Abasto.Domain.Entities.Almacen", b =>
                 {
+                    b.HasOne("Abasto.Domain.Entities.Municipio", "Municipio")
+                        .WithMany()
+                        .HasForeignKey("MunicipioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_almacenes_municipios_municipio_id");
+
                     b.HasOne("Abasto.Domain.Entities.Provincia", "Provincia")
                         .WithMany()
                         .HasForeignKey("ProvinciaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_almacenes_provincias_provincia_id");
+
+                    b.Navigation("Municipio");
 
                     b.Navigation("Provincia");
                 });
@@ -3157,7 +3276,7 @@ namespace Abasto.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Abasto.Domain.Entities.Distribucion", b =>
                 {
-                    b.HasOne("Abasto.Domain.Entities.Almacen", null)
+                    b.HasOne("Abasto.Domain.Entities.Almacen", "Almacen")
                         .WithMany()
                         .HasForeignKey("AlmacenId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -3176,7 +3295,7 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_distribuciones_usuarios_confirmada_por_id");
 
-                    b.HasOne("Abasto.Domain.Entities.Farmacia", null)
+                    b.HasOne("Abasto.Domain.Entities.Farmacia", "Farmacia")
                         .WithMany()
                         .HasForeignKey("FarmaciaId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -3189,6 +3308,10 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_distribuciones_usuarios_registrada_por_id");
+
+                    b.Navigation("Almacen");
+
+                    b.Navigation("Farmacia");
                 });
 
             modelBuilder.Entity("Abasto.Domain.Entities.DistribucionDetalle", b =>
@@ -3200,12 +3323,14 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_distribuciones_detalle_distribuciones_distribucion_id");
 
-                    b.HasOne("Abasto.Domain.Entities.Producto", null)
+                    b.HasOne("Abasto.Domain.Entities.Producto", "Producto")
                         .WithMany()
                         .HasForeignKey("ProductoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_distribuciones_detalle_productos_producto_id");
+
+                    b.Navigation("Producto");
                 });
 
             modelBuilder.Entity("Abasto.Domain.Entities.Farmacia", b =>
@@ -3394,6 +3519,18 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_listas_medicamentos_items_productos_producto_id");
                 });
 
+            modelBuilder.Entity("Abasto.Domain.Entities.LoteInventario", b =>
+                {
+                    b.HasOne("Abasto.Domain.Entities.Inventario", "Inventario")
+                        .WithMany("Lotes")
+                        .HasForeignKey("InventarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_lotes_inventario_inventarios_inventario_id");
+
+                    b.Navigation("Inventario");
+                });
+
             modelBuilder.Entity("Abasto.Domain.Entities.MensajeContacto", b =>
                 {
                     b.HasOne("Abasto.Domain.Entities.Usuario", null)
@@ -3418,6 +3555,12 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_movimientos_inventario_inventarios_inventario_id");
 
+                    b.HasOne("Abasto.Domain.Entities.LoteInventario", "Lote")
+                        .WithMany()
+                        .HasForeignKey("LoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_movimientos_inventario_lotes_inventario_lote_id");
+
                     b.HasOne("Abasto.Domain.Entities.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
@@ -3426,6 +3569,8 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_movimientos_inventario_usuarios_usuario_id");
 
                     b.Navigation("Inventario");
+
+                    b.Navigation("Lote");
                 });
 
             modelBuilder.Entity("Abasto.Domain.Entities.Municipio", b =>
@@ -3452,11 +3597,16 @@ namespace Abasto.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Abasto.Domain.Entities.OperacionSync", b =>
                 {
+                    b.HasOne("Abasto.Domain.Entities.Almacen", null)
+                        .WithMany()
+                        .HasForeignKey("AlmacenId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_operaciones_sync_almacenes_almacen_id");
+
                     b.HasOne("Abasto.Domain.Entities.Farmacia", null)
                         .WithMany()
                         .HasForeignKey("FarmaciaId")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
                         .HasConstraintName("fk_operaciones_sync_farmacias_farmacia_id");
 
                     b.HasOne("Abasto.Domain.Entities.Usuario", null)
@@ -3774,6 +3924,8 @@ namespace Abasto.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Abasto.Domain.Entities.Inventario", b =>
                 {
+                    b.Navigation("Lotes");
+
                     b.Navigation("Movimientos");
                 });
 

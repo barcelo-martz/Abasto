@@ -59,7 +59,7 @@ public class BaseDatosFixture : IAsyncLifetime
 [Collection(BaseDatosColeccion.Nombre)]
 public class ModeloDatosTests(BaseDatosFixture bd)
 {
-    private static string Sufijo() => Guid.NewGuid().ToString("N")[..8];
+    private static string Sufijo() => "x" + Guid.NewGuid().ToString("N")[..7];
 
     [Fact]
     public void El_modelo_coincide_con_las_migraciones()

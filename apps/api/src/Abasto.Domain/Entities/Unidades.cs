@@ -37,11 +37,14 @@ public class Almacen : EntidadBase
     public string Codigo { get; set; } = null!;
     public string Nombre { get; set; } = null!;
     public Guid ProvinciaId { get; set; }
+    /// <summary>Nulo solo en almacenes registrados antes de pedir el municipio.</summary>
+    public Guid? MunicipioId { get; set; }
     public string Direccion { get; set; } = null!;
     public Point? Ubicacion { get; set; }
     public string? Telefono { get; set; }
     public EstadoUnidad Estado { get; set; }
     public Provincia Provincia { get; set; } = null!;
+    public Municipio? Municipio { get; set; }
 }
 
 public class UnidadSalud : EntidadBase

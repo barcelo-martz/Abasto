@@ -1,6 +1,8 @@
 using Abasto.Application.Common.Abstractions;
+using Abasto.Application.Common.Extensions;
 using Abasto.Domain.Common;
 using Abasto.Domain.Entities;
+using Abasto.Infrastructure.Persistence.Configurations;
 using Abasto.Infrastructure.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,6 +28,7 @@ public class AbastoDbContext(DbContextOptions<AbastoDbContext> options) : DbCont
     public DbSet<GuiaProducto> GuiasProducto => Set<GuiaProducto>();
     public DbSet<Inventario> Inventarios => Set<Inventario>();
     public DbSet<MovimientoInventario> MovimientosInventario => Set<MovimientoInventario>();
+    public DbSet<LoteInventario> LotesInventario => Set<LoteInventario>();
     public DbSet<ImportacionInventario> ImportacionesInventario => Set<ImportacionInventario>();
     public DbSet<ParametroSistema> ParametrosSistema => Set<ParametroSistema>();
     public DbSet<CicloAbastecimiento> CiclosAbastecimiento => Set<CicloAbastecimiento>();
@@ -55,6 +58,12 @@ public class AbastoDbContext(DbContextOptions<AbastoDbContext> options) : DbCont
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("postgis");
+        modelBuilder.HasPostgresExtension("unaccent");
+        modelBuilder.HasPostgresExtension("fuzzystrmatch");
+        // Creadas en la migración AddBusquedaTolerante
+        modelBuilder.HasDbFunction(() => BusquedaTexto.Normalizar(default!)).HasName("normalizar_texto");
+        modelBuilder.HasDbFunction(() => BusquedaTexto.Distancia(default!, default!)).HasName("distancia_texto");
+        modelBuilder.HasSequence(DistribucionConfiguration.SecuenciaCodigo);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AbastoDbContext).Assembly);
         modelBuilder.UseSnakeUpperEnums();
     }
