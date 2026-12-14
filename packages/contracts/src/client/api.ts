@@ -1,47 +1,96 @@
 import {
   dashboardAdminSchema,
   authRespuestaSchema,
+  dispensacionSemanalSchema,
+  distribucionDtoSchema,
+  farmaciasVisiblesSchema,
   farmaciaDetalleDtoSchema,
+  inventarioSchema,
+  almacenAdminDtoSchema,
+  almacenesAdminSchema,
+  farmaciaAdminDtoSchema,
+  farmaciasAdminSchema,
+  opcionesCatalogoSchema,
   opcionesUsuarioAdminSchema,
+  paginaDistribucionesSchema,
   paginaFarmaciasSchema,
+  paginaMovimientosSchema,
+  renglonInventarioDtoSchema,
   paginaDisponibilidadSchema,
   paginaProductosSchema,
   municipiosSchema,
   provinciasSchema,
+  productoAdminDtoSchema,
   productoDetalleDtoSchema,
+  productosAdminSchema,
   registroRespuestaSchema,
   sesionActualDtoSchema,
+  existenciaMunicipalDtoSchema,
+  stockMunicipalDtoSchema,
   usuariosAdminSchema,
   usuarioAdminDtoSchema,
   type DashboardAdmin,
   type AuthRespuesta,
+  type DispensacionDiaDto,
+  type DistribucionDto,
+  type FarmaciaVisibleDto,
   type FarmaciaDetalleDto,
+  type PaginaDistribucionesDto,
   type PaginaFarmaciasDto,
+  type PaginaMovimientosDto,
+  type RenglonInventarioDto,
   type MunicipioDto,
   type PaginaDisponibilidadDto,
   type PaginaProductosDto,
   type ProvinciaDto,
+  type AlmacenAdminDto,
+  type FarmaciaAdminDto,
+  type ProductoAdminDto,
   type ProductoDetalleDto,
   type RegistroRespuesta,
   type SesionActualDto,
+  type ExistenciaMunicipalDto,
+  type StockMunicipalDto,
+  type OpcionesCatalogo,
   type OpcionesUsuarioAdmin,
   type UsuariosAdmin,
   type UsuarioAdminDto,
 } from "../schemas";
 import type {
   ActualizarUsuarioPanelRequest,
+  ConfirmarConteoRequest,
+  AjustarLimitesRequest,
+  ConfirmarRecepcionRequest,
   CrearUsuarioPanelRequest,
+  GuardarAlmacenRequest,
+  GuardarFarmaciaRequest,
+  GuardarProductoRequest,
   LoginRequest,
   RefreshRequest,
+  RegistrarDistribucionRequest,
+  RegistrarMovimientoRequest,
   RegistroRequest,
   RestablecerContrasenaRequest,
   SolicitarRecuperacionRequest,
+  UnidadGestion,
   VerificarCorreoRequest,
 } from "../types";
-import type { EstadoUnidad, TipoProducto, TipoPropiedadFarmacia } from "../enums";
+import type {
+  EstadoDistribucion,
+  EstadoUnidad,
+  TipoMovimiento,
+  TipoProducto,
+  TipoPropiedadFarmacia,
+} from "../enums";
 import type { ClienteHttp, OpcionesBasicas } from "./http";
+import { construirQuery } from "./query";
 
 const sinSesion = { sinRenovacion: true } as const;
+
+const rutaInventario = ({ tipo, id }: UnidadGestion) =>
+  `/api/panel/${tipo === "almacen" ? "warehouse" : "pharmacy"}/${encodeURIComponent(id)}/inventory`;
+
+const rutaDistribucion = (id: string) => `/api/panel/distributions/${encodeURIComponent(id)}`;
 
 export function crearApi(http: ClienteHttp) {
   return {
@@ -168,6 +217,115 @@ export function crearApi(http: ClienteHttp) {
           },
         ),
     },
+    distribuciones: {
+      /** Farmacias a las que puede enviar el almacén de la sesión. */
+      farmacias: (o?: OpcionesBasicas) =>
+        http.get<FarmaciaVisibleDto[]>("/api/panel/pharmacy", {
+          ...o,
+          esquema: farmaciasVisiblesSchema,
+        }),
+      listar: (
+        parametros: { estado?: EstadoDistribucion; pagina?: number; tamanoPagina?: number } = {},
+        o?: OpcionesBasicas,
+      ) =>
+        http.get<PaginaDistribucionesDto>(`/api/panel/distributions${construirQuery(parametros)}`, {
+          ...o,
+          esquema: paginaDistribucionesSchema,
+        }),
+      obtener: (id: string, o?: OpcionesBasicas) =>
+        http.get<DistribucionDto>(rutaDistribucion(id), { ...o, esquema: distribucionDtoSchema }),
+      registrar: (datos: RegistrarDistribucionRequest, o?: OpcionesBasicas) =>
+        http.post<DistribucionDto>("/api/panel/distributions", datos, {
+          ...o,
+          esquema: distribucionDtoSchema,
+        }),
+      confirmar: (id: string, datos: ConfirmarRecepcionRequest, o?: OpcionesBasicas) =>
+        http.post<DistribucionDto>(`${rutaDistribucion(id)}/confirm`, datos, {
+          ...o,
+          esquema: distribucionDtoSchema,
+        }),
+      cancelar: (id: string, motivo: string, o?: OpcionesBasicas) =>
+        http.post<DistribucionDto>(
+          `${rutaDistribucion(id)}/cancel`,
+          { motivo },
+          { ...o, esquema: distribucionDtoSchema },
+        ),
+    },
+    existencias: {
+      listar: (unidad: UnidadGestion, o?: OpcionesBasicas) =>
+        http.get<RenglonInventarioDto[]>(rutaInventario(unidad), {
+          ...o,
+          esquema: inventarioSchema,
+        }),
+      movimientos: (
+        unidad: UnidadGestion,
+        parametros: {
+          inventarioId?: string;
+          tipo?: TipoMovimiento;
+          pagina?: number;
+          tamanoPagina?: number;
+        } = {},
+        o?: OpcionesBasicas,
+      ) =>
+        http.get<PaginaMovimientosDto>(
+          `${rutaInventario(unidad)}/movements${construirQuery(parametros)}`,
+          { ...o, esquema: paginaMovimientosSchema },
+        ),
+      /** Solo farmacias: un almacén no dispensa. */
+      dispensacionSemanal: (unidad: UnidadGestion, o?: OpcionesBasicas) =>
+        http.get<DispensacionDiaDto[]>(`${rutaInventario(unidad)}/weekly-dispensing`, {
+          ...o,
+          esquema: dispensacionSemanalSchema,
+        }),
+      registrarMovimiento: (
+        unidad: UnidadGestion,
+        datos: RegistrarMovimientoRequest,
+        o?: OpcionesBasicas,
+      ) =>
+        http.post<RenglonInventarioDto>(`${rutaInventario(unidad)}/movements`, datos, {
+          ...o,
+          esquema: renglonInventarioDtoSchema,
+        }),
+      confirmarConteo: (
+        unidad: UnidadGestion,
+        datos: ConfirmarConteoRequest,
+        o?: OpcionesBasicas,
+      ) =>
+        http.post<RenglonInventarioDto[]>(`${rutaInventario(unidad)}/counts`, datos, {
+          ...o,
+          esquema: inventarioSchema,
+        }),
+      actualizarUbicacion: (
+        unidad: UnidadGestion,
+        inventarioId: string,
+        ubicacion: string | null,
+        o?: OpcionesBasicas,
+      ) =>
+        http.put<RenglonInventarioDto>(
+          `${rutaInventario(unidad)}/${encodeURIComponent(inventarioId)}/location`,
+          { ubicacion },
+          { ...o, esquema: renglonInventarioDtoSchema },
+        ),
+    },
+    supervision: {
+      /** Existencias de las farmacias del municipio del supervisor de la sesión. */
+      stock: (o?: OpcionesBasicas) =>
+        http.get<StockMunicipalDto>("/api/panel/municipal-stock", {
+          ...o,
+          esquema: stockMunicipalDtoSchema,
+        }),
+      ajustarLimites: (
+        farmaciaId: string,
+        productoId: string,
+        datos: AjustarLimitesRequest,
+        o?: OpcionesBasicas,
+      ) =>
+        http.put<ExistenciaMunicipalDto>(
+          `/api/panel/municipal-stock/${encodeURIComponent(farmaciaId)}/products/${encodeURIComponent(productoId)}/limits`,
+          datos,
+          { ...o, esquema: existenciaMunicipalDtoSchema },
+        ),
+    },
     admin: {
       dashboard: (o?: OpcionesBasicas) =>
         http.get<DashboardAdmin>("/api/admin/dashboard", { ...o, esquema: dashboardAdminSchema }),
@@ -199,6 +357,81 @@ export function crearApi(http: ClienteHttp) {
         }),
       eliminarUsuario: (usuarioId: string, o?: OpcionesBasicas) =>
         http.delete<void>(`/api/admin/users/${encodeURIComponent(usuarioId)}`, o),
+      listarFarmacias: (o?: OpcionesBasicas) =>
+        http.get<FarmaciaAdminDto[]>("/api/admin/pharmacies", {
+          ...o,
+          esquema: farmaciasAdminSchema,
+        }),
+      obtenerFarmacia: (id: string, o?: OpcionesBasicas) =>
+        http.get<FarmaciaAdminDto>(`/api/admin/pharmacies/${encodeURIComponent(id)}`, {
+          ...o,
+          esquema: farmaciaAdminDtoSchema,
+        }),
+      crearFarmacia: (datos: GuardarFarmaciaRequest, o?: OpcionesBasicas) =>
+        http.post<FarmaciaAdminDto>("/api/admin/pharmacies", datos, {
+          ...o,
+          esquema: farmaciaAdminDtoSchema,
+        }),
+      actualizarFarmacia: (id: string, datos: GuardarFarmaciaRequest, o?: OpcionesBasicas) =>
+        http.put<FarmaciaAdminDto>(`/api/admin/pharmacies/${encodeURIComponent(id)}`, datos, {
+          ...o,
+          esquema: farmaciaAdminDtoSchema,
+        }),
+      listarAlmacenes: (o?: OpcionesBasicas) =>
+        http.get<AlmacenAdminDto[]>("/api/admin/warehouses", {
+          ...o,
+          esquema: almacenesAdminSchema,
+        }),
+      obtenerAlmacen: (id: string, o?: OpcionesBasicas) =>
+        http.get<AlmacenAdminDto>(`/api/admin/warehouses/${encodeURIComponent(id)}`, {
+          ...o,
+          esquema: almacenAdminDtoSchema,
+        }),
+      crearAlmacen: (datos: GuardarAlmacenRequest, o?: OpcionesBasicas) =>
+        http.post<AlmacenAdminDto>("/api/admin/warehouses", datos, {
+          ...o,
+          esquema: almacenAdminDtoSchema,
+        }),
+      actualizarAlmacen: (id: string, datos: GuardarAlmacenRequest, o?: OpcionesBasicas) =>
+        http.put<AlmacenAdminDto>(`/api/admin/warehouses/${encodeURIComponent(id)}`, datos, {
+          ...o,
+          esquema: almacenAdminDtoSchema,
+        }),
+      listarProductos: (o?: OpcionesBasicas) =>
+        http.get<ProductoAdminDto[]>("/api/admin/products", {
+          ...o,
+          esquema: productosAdminSchema,
+        }),
+      opcionesCatalogo: (o?: OpcionesBasicas) =>
+        http.get<OpcionesCatalogo>("/api/admin/products/options", {
+          ...o,
+          esquema: opcionesCatalogoSchema,
+        }),
+      obtenerProducto: (productoId: string, o?: OpcionesBasicas) =>
+        http.get<ProductoAdminDto>(`/api/admin/products/${encodeURIComponent(productoId)}`, {
+          ...o,
+          esquema: productoAdminDtoSchema,
+        }),
+      crearProducto: (datos: GuardarProductoRequest, o?: OpcionesBasicas) =>
+        http.post<ProductoAdminDto>("/api/admin/products", datos, {
+          ...o,
+          esquema: productoAdminDtoSchema,
+        }),
+      actualizarProducto: (
+        productoId: string,
+        datos: GuardarProductoRequest,
+        o?: OpcionesBasicas,
+      ) =>
+        http.put<ProductoAdminDto>(`/api/admin/products/${encodeURIComponent(productoId)}`, datos, {
+          ...o,
+          esquema: productoAdminDtoSchema,
+        }),
+      cambiarEstadoProducto: (productoId: string, activo: boolean, o?: OpcionesBasicas) =>
+        http.put<ProductoAdminDto>(
+          `/api/admin/products/${encodeURIComponent(productoId)}/status`,
+          { activo },
+          { ...o, esquema: productoAdminDtoSchema },
+        ),
     },
   };
 }
