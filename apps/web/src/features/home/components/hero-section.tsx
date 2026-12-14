@@ -1,10 +1,11 @@
 "use client";
 import { RUTAS } from "@/config/routes";
-import { buttonVariants, cn, Icon } from "@abasto/ui";
+import { Icon, useScrollProgress, CityMap, MapPin, MapRoute } from "@abasto/ui";
 import Link from "next/link";
+import { DEMO_ROUTE, DEMO_START, DEMO_STOPS } from "../data/demo-route";
 import type { TerritorioOpcion } from "../types";
+import { HeroRouteCard } from "./hero-route-card";
 import { HeroSearchForm } from "./hero-search-form";
-import { HeroVisual } from "./hero-visual";
 import { SectionContainer } from "./section-container";
 
 export interface HeroSectionProps {
@@ -12,97 +13,91 @@ export interface HeroSectionProps {
   busquedasFrecuentes: readonly string[];
 }
 
-const glass =
-  "bg-white/10 text-white backdrop-blur-md shadow-card-sm transition-all hover:bg-white/15";
+/** Momento (ms) en que el trazo del recorrido alcanza cada parada. */
+const STOP_DELAYS = [1500, 2050, 2600];
 
 export function HeroSection({ territorios, busquedasFrecuentes }: HeroSectionProps) {
+  const ref = useScrollProgress<HTMLElement>(0);
+
   return (
     <section
+      ref={ref}
       aria-labelledby="hero-titulo"
-      className="relative w-full overflow-hidden bg-linear-to-b from-[#0E2340] via-[#142C4C] to-[#183354] pb-20 pt-space-3xl md:pb-28"
+      className="relative -mt-16 w-full overflow-hidden bg-primary text-on-primary"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-40 -top-40 h-150 w-150 rounded-full bg-[#1e3a8a]/20 blur-[130px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-20 top-1/3 h-137.5 w-137.5 rounded-full bg-[#006a64]/25 blur-[140px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-1/3 h-112.5 w-112.5 rounded-full bg-primary-container/35 blur-[120px]"
-      />
+        className="absolute inset-x-0 bottom-0 h-72 motion-safe:translate-y-[calc(var(--progress,0)*18%)] lg:inset-0 lg:h-auto"
+      >
+        <CityMap className="animate-fade-in [animation-duration:900ms]">
+          <MapRoute points={DEMO_ROUTE} delay={900} />
+          <MapPin at={[6, 1]} status="stale" delay={500} scale={0.7} />
+          <MapPin at={[-1, -2]} status="stale" delay={600} scale={0.7} />
+          <MapPin at={DEMO_START} status="user" delay={700} />
+          {DEMO_STOPS.map((stop, i) => (
+            <MapPin
+              key={stop.nota}
+              at={stop.at}
+              status={stop.status}
+              stop={i + 1}
+              radar={i === 0}
+              delay={STOP_DELAYS[i]}
+              scale={1.15}
+            />
+          ))}
+        </CityMap>
+        {/* Velo que garantiza el contraste del texto sobre el mapa. */}
+        <div className="absolute inset-0 bg-linear-to-b from-primary to-transparent to-45% lg:bg-linear-to-r lg:from-primary lg:from-30% lg:via-primary/80 lg:via-45% lg:to-transparent lg:to-65%" />
+      </div>
 
-      <SectionContainer className="relative z-10">
-        {/* <LivePulse
-          label="Consulta pública de disponibilidad"
-          tone="online"
-          className="mb-space-lg bg-white/10 text-secondary-container backdrop-blur-md shadow-card-sm rounded-2xl px-space-sm py-1 font-label-sm text-[11px] font-semibold uppercase tracking-wide"
-        /> */}
+      <SectionContainer className="relative z-10 pb-80 pt-28 lg:flex lg:min-h-[min(48rem,100svh)] lg:items-center lg:pb-24 lg:pt-32">
+        <div className="flex max-w-2xl flex-col gap-space-lg">
+          <h1
+            id="hero-titulo"
+            className="animate-rise text-balance font-display-hero-mobile text-display-hero-mobile text-white md:font-display-hero md:text-6xl md:leading-[1.08]"
+          >
+            Encuentra tu medicamento sin recorrer la ciudad
+          </h1>
+          <p className="max-w-[54ch] animate-rise text-pretty font-body-lg text-body-lg text-primary-fixed [animation-delay:120ms]">
+            Consulta qué farmacias lo tienen, qué tan reciente es el dato y cuál te queda más cerca.
+            No necesitas registrarte.
+          </p>
 
-        <div className="grid grid-cols-1 items-center gap-space-xl lg:grid-cols-12">
-          <div className="flex flex-col space-y-space-lg lg:col-span-7">
-            <h1
-              id="hero-titulo"
-              className="font-display-hero-mobile text-display-hero-mobile text-white md:font-display-hero md:text-display-hero"
-            >
-              Encuentra tu medicamento,{" "}
-              <span className="text-secondary-container drop-shadow-[0_4px_24px_rgba(156,238,230,0.3)]">
-                sin recorrer la ciudad
-              </span>
-              .
-            </h1>
-            <p className="max-w-2xl font-body-lg text-body-lg text-surface-variant/90">
-              Consulta qué farmacias tienen un medicamento o insumo, qué tan reciente es el dato y
-              cuál es la más cercana. Sin necesidad de registrarte.
-            </p>
-
+          {/* z-20: las sugerencias se despliegan por encima de los enlaces. */}
+          <div className="relative z-20 animate-rise [animation-delay:240ms]">
             <HeroSearchForm territorios={territorios} />
-
-            <div className="flex flex-wrap items-center gap-space-xs pt-space-2xs">
-              <span className="flex items-center gap-1 font-label-sm text-label-sm font-medium text-primary-fixed-dim">
-                <Icon name="trending_up" size={16} /> Búsquedas frecuentes:
-              </span>
-              {busquedasFrecuentes.map((b) => (
-                <Link
-                  key={b}
-                  href={`${RUTAS.buscar}?q=${encodeURIComponent(b)}`}
-                  className="rounded-full bg-white/10 px-space-sm py-1 font-label-sm text-label-sm text-surface-variant backdrop-blur-sm transition-all hover:bg-white/20"
-                >
-                  {b}
-                </Link>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap gap-space-sm pt-space-xs">
-              <Link
-                href={RUTAS.receta}
-                className={cn(
-                  buttonVariants({ variant: "ghost", size: "lg" }),
-                  glass,
-                  "text-white hover:text-white",
-                )}
-              >
-                <Icon name="photo_camera" size={20} className="text-secondary-fixed" />
-                <span>Subir foto de receta</span>
-              </Link>
-              <Link
-                href={RUTAS.recorrido}
-                className={cn(
-                  buttonVariants({ variant: "ghost", size: "lg" }),
-                  glass,
-                  "bg-white/5 text-white hover:text-white",
-                )}
-              >
-                <Icon name="alt_route" size={20} className="text-secondary-container" />
-                <span>Planificar recorrido</span>
-              </Link>
-            </div>
           </div>
 
-          <HeroVisual />
+          <div className="flex animate-rise flex-wrap items-center gap-x-space-md gap-y-space-xs font-body-sm text-body-sm [animation-delay:360ms]">
+            <span className="text-primary-fixed-dim">Lo más buscado:</span>
+            {busquedasFrecuentes.map((b) => (
+              <Link
+                key={b}
+                href={`${RUTAS.buscar}?q=${encodeURIComponent(b)}`}
+                className="py-1 font-semibold text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-secondary-fixed"
+              >
+                {b}
+              </Link>
+            ))}
+          </div>
+
+          <Link
+            href={RUTAS.receta}
+            className="group inline-flex w-fit animate-rise items-center gap-space-sm rounded-xl py-space-xs font-label-md text-label-md text-white [animation-delay:440ms]"
+          >
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-secondary-fixed transition-colors group-hover:bg-white/20">
+              <Icon name="photo_camera" size={22} />
+            </span>
+            ¿Tienes una receta? Súbela en foto
+            <Icon
+              name="arrow_forward"
+              size={18}
+              className="transition-transform duration-200 group-hover:translate-x-1"
+            />
+          </Link>
         </div>
+
+        <HeroRouteCard delays={STOP_DELAYS} className="absolute bottom-20 right-margin-desktop" />
       </SectionContainer>
     </section>
   );
