@@ -17,9 +17,9 @@ public sealed class CatalogoPublicoController(ISender mediador) : ControllerBase
     [AllowAnonymous]
     [EndpointSummary("Buscar productos")]
     [EndpointDescription("Busca por código, nombre, nombre comercial, concentración o principio activo; permite filtrar por tipo de producto.")]
-    [ProducesResponseType<PaginaDto<ProductoResumenDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<PaginaProductosDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<PaginaDto<ProductoResumenDto>>> BuscarProductos(
+    public async Task<ActionResult<PaginaProductosDto>> BuscarProductos(
         [FromQuery(Name = "q")] string? consulta,
         [FromQuery] TipoProducto? tipo,
         [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
