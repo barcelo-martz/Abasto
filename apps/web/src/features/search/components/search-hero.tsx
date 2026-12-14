@@ -1,9 +1,10 @@
 "use client";
 
+import { PageHero } from "@/components/layout/page-hero";
 import { RUTAS } from "@/config/routes";
-import { MedicineAutocomplete } from "@/features/catalog";
+import { MedicineAutocomplete, SearchSuggestions } from "@/features/catalog";
 import type { MunicipioDto, ProductoResumenDto } from "@abasto/contracts";
-import { Breadcrumbs, Icon, Select } from "@abasto/ui";
+import { Button, Icon, Select } from "@abasto/ui";
 import Link from "next/link";
 
 export interface SearchHeroProps {
@@ -14,6 +15,8 @@ export interface SearchHeroProps {
   searchFailed: boolean;
   productsLoading: boolean;
   products: ProductoResumenDto[];
+  /** Los productos solo se parecen a lo escrito. */
+  approximate: boolean;
   selectedProductId: string | null;
   onSelectProduct: (id: string | null) => void;
   selectedProduct?: ProductoResumenDto;
@@ -37,6 +40,7 @@ export function SearchHero({
   searchFailed,
   productsLoading,
   products,
+  approximate,
   selectedProductId,
   onSelectProduct,
   selectedProduct,
@@ -50,25 +54,28 @@ export function SearchHero({
   onSelectMunicipality,
 }: SearchHeroProps) {
   return (
-    <section className="relative w-full overflow-visible bg-linear-to-r from-primary via-primary-container to-primary px-6 py-6 text-on-primary shadow-md lg:px-12 lg:py-7">
-      <div className="pointer-events-none absolute -right-20 -bottom-24 h-96 w-96 overflow-hidden rounded-full bg-secondary/10 blur-3xl" />
-      <div className="relative z-10 mx-auto flex max-w-360 flex-col gap-4 pt-4">
-        <Breadcrumbs
-          items={[
-            { label: "Inicio", href: RUTAS.inicio },
-            { label: "Buscar Medicamentos", href: RUTAS.buscar },
-          ]}
-          tone="dark"
-          linkComponent={Link}
-        />
+    <PageHero
+      crumbs={[{ label: "Buscar medicamentos" }]}
+      title={
+        selectedProduct
+          ? `${selectedProduct.nombre} ${selectedProduct.concentracion ?? ""}`.trim()
+          : "¿Qué medicamento necesitas?"
+      }
+      description={
+        selectedProduct
+          ? `${pharmacyCount} ${pharmacyCount === 1 ? "farmacia coincide" : "farmacias coinciden"} con tu búsqueda.`
+          : "Escribe el nombre o el principio activo y elige un producto para ver dónde hay."
+      }
+    >
+      <div className="flex flex-col gap-space-md">
         <form
           onSubmit={(event) => {
             event.preventDefault();
             onSearch();
           }}
-          className="grid grid-cols-1 items-end gap-2 rounded-2xl bg-surface-container-lowest/10 p-1.5 backdrop-blur-md md:grid-cols-[minmax(0,1.8fr)_minmax(220px,1fr)_auto]"
+          className="grid grid-cols-1 items-center gap-space-xs rounded-2xl bg-surface-container-lowest p-space-xs shadow-float transition-shadow focus-within:ring-4 focus-within:ring-secondary-fixed/40 md:grid-cols-[minmax(0,1.8fr)_minmax(220px,1fr)_auto]"
         >
-          <div className="min-w-0 rounded-xl bg-surface-container-lowest px-3 py-1.5 text-on-surface">
+          <div className="min-w-0 px-space-sm py-space-xs text-on-surface">
             <label
               htmlFor="medicine-query"
               className="mb-0.5 block font-label-sm text-label-sm leading-none text-on-surface-variant"
@@ -93,7 +100,7 @@ export function SearchHero({
                       : "No se encontraron medicamentos"
                   }
                   compact
-                  className="[&>div:first-child]:bg-transparent [&>div:first-child]:focus-within:ring-0"
+                  className="[&>div:first-child]:bg-transparent [&>div:first-child]:shadow-none [&>div:first-child]:focus-within:ring-0"
                 />
               </div>
               {selectedProduct && (
@@ -108,7 +115,7 @@ export function SearchHero({
               </p>
             )}
           </div>
-          <div className="flex min-w-0 items-center gap-2 rounded-xl bg-surface-container-lowest px-3 py-1.5 text-on-surface">
+          <div className="flex min-w-0 items-center gap-2 border-outline-variant/40 px-space-sm py-space-xs text-on-surface max-md:border-t md:border-l">
             <Icon name="location_on" size={20} className="shrink-0 text-secondary" />
             <div className="min-w-0 flex-1">
               <label
@@ -135,62 +142,46 @@ export function SearchHero({
               />
             </div>
           </div>
-          <button
+          <Button
             type="submit"
-            disabled={searching}
-            className="flex min-h-full items-center justify-center gap-2 rounded-xl bg-secondary px-5 font-label-md text-label-md text-on-secondary shadow-md transition-all hover:bg-secondary/90 active:scale-[0.99] disabled:cursor-wait disabled:opacity-70"
+            variant="clinical"
+            size="lg"
+            className="md:h-14"
+            loading={searching}
+            loadingText="Buscando…"
           >
-            <Icon name={searching ? "hourglass_top" : "search"} />
-            <span>{searching ? "Buscando…" : "Buscar"}</span>
-          </button>
+            Buscar
+          </Button>
         </form>
-        <div className="flex flex-col justify-between gap-3 pt-0.5 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-secondary-container/20 text-secondary-container">
-              <Icon name="inventory_2" />
-            </span>
-            <p className="font-headline-md text-headline-md">
-              {pharmacyCount} farmacias{" "}
-              <span className="font-body-md text-body-md font-normal text-inverse-primary">
-                para
-              </span>{" "}
-              <span className="text-secondary-fixed">
-                {selectedProduct
-                  ? `${selectedProduct.nombre} ${selectedProduct.concentracion ?? ""}`.trim()
-                  : "selecciona un producto"}
-              </span>
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {selectedProduct && (
-              <Link
-                href={RUTAS.guiaDetalle(selectedProduct.id)}
-                className="flex items-center gap-1.5 rounded-xl bg-primary/40 px-3 py-1.5 font-label-sm text-label-sm text-on-primary hover:bg-primary/60"
-              >
-                <Icon name="description" size={16} />
-                Ficha del medicamento
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={onUseLocation}
-              disabled={locating}
-              className="flex items-center gap-1.5 rounded-xl bg-primary/40 px-3 py-1.5 font-label-sm text-label-sm text-on-primary hover:bg-primary/60 disabled:opacity-70"
+        {approximate && !selectedProduct && (
+          <SearchSuggestions query={query.trim()} products={products} onSelect={onSelectProduct} />
+        )}
+        <div className="flex flex-wrap items-center gap-space-xs">
+          {selectedProduct && (
+            <Link
+              href={RUTAS.guiaDetalle(selectedProduct.id)}
+              className="flex min-h-11 cursor-pointer items-center gap-space-xs rounded-xl bg-white/10 px-space-md font-label-md text-label-md text-white transition-colors hover:bg-white/20"
             >
-              <Icon name={locating ? "hourglass_top" : "my_location"} size={16} />
-              {locating ? "Localizando…" : hasLocation ? "Ubicación activa" : "Usar mi ubicación"}
-            </button>
-            {locationError && (
-              <span
-                role="alert"
-                className="basis-full text-right font-label-sm text-label-sm text-on-primary"
-              >
-                {locationError}
-              </span>
-            )}
-          </div>
+              <Icon name="description" size={16} />
+              Ficha del medicamento
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={onUseLocation}
+            disabled={locating}
+            className="flex min-h-11 cursor-pointer items-center gap-space-xs rounded-xl bg-white/10 px-space-md font-label-md text-label-md text-white transition-colors hover:bg-white/20 disabled:opacity-70"
+          >
+            <Icon name={locating ? "hourglass_top" : "my_location"} size={16} />
+            {locating ? "Localizando…" : hasLocation ? "Ubicación activa" : "Usar mi ubicación"}
+          </button>
+          {locationError && (
+            <span role="alert" className="basis-full font-label-sm text-label-sm text-on-primary">
+              {locationError}
+            </span>
+          )}
         </div>
       </div>
-    </section>
+    </PageHero>
   );
 }

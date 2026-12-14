@@ -39,20 +39,8 @@ export function MedicinePharmacyCard({
     : null;
 
   return (
-    <article className="relative flex flex-col items-start justify-between gap-space-lg overflow-hidden rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm transition-all hover:shadow-md lg:flex-row lg:items-center">
-      <span
-        aria-hidden="true"
-        className={`absolute inset-y-0 left-0 w-1.5 ${
-          item.estadoDisponibilidad === "DISPONIBLE"
-            ? "bg-secondary"
-            : item.estadoDisponibilidad === "BAJO_STOCK"
-              ? "bg-tertiary-fixed-dim"
-              : item.estadoDisponibilidad === "AGOTADO"
-                ? "bg-error"
-                : "bg-outline"
-        }`}
-      />
-      <div className="flex min-w-0 flex-col gap-space-md pl-2 sm:flex-row sm:items-start">
+    <article className="relative flex flex-col items-start justify-between gap-space-lg overflow-hidden rounded-2xl bg-surface-container-lowest p-space-lg shadow-card transition-shadow duration-300 hover:shadow-raised lg:flex-row lg:items-center">
+      <div className="flex min-w-0 flex-col gap-space-md sm:flex-row sm:items-start">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-surface-container-high text-primary">
           <Icon name="local_pharmacy" size={30} />
         </span>

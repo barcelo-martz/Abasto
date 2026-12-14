@@ -1,3 +1,4 @@
+import { PageHeroMap } from "@/components/layout/page-hero";
 import { RUTAS } from "@/config/routes";
 import type { ProductoResumenDto } from "@abasto/contracts";
 import { AvailabilityPill, Breadcrumbs, Icon } from "@abasto/ui";
@@ -10,10 +11,9 @@ export function MedicineHero({ producto }: { producto: ProductoResumenDto }) {
     : null;
 
   return (
-    <section className="relative w-full overflow-hidden bg-gradient-to-br from-[#0e2340] via-primary-container to-[#002444] text-on-primary shadow-md">
-      <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-secondary opacity-25 blur-3xl" />
-      <div className="pointer-events-none absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-secondary-container opacity-10 blur-3xl" />
-      <div className="relative z-10 mx-auto max-w-[1440px] px-margin-mobile py-space-xl md:px-margin-desktop md:py-space-2xl">
+    <section className="relative w-full overflow-hidden bg-primary text-on-primary">
+      <PageHeroMap />
+      <div className="relative z-10 mx-auto max-w-360 px-margin-mobile pb-20 pt-space-lg md:px-margin lg:px-margin-desktop">
         <Breadcrumbs
           items={[
             { label: "Inicio", href: RUTAS.inicio },
@@ -27,14 +27,14 @@ export function MedicineHero({ producto }: { producto: ProductoResumenDto }) {
         />
 
         <div className="grid items-center gap-space-xl lg:grid-cols-12">
-          <div className="flex flex-col gap-space-md lg:col-span-8">
+          <div className="flex animate-rise flex-col gap-space-md lg:col-span-8">
             <div className="flex flex-col gap-space-lg sm:flex-row sm:items-start">
-              <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-secondary/40 via-surface-container-highest/20 to-primary p-1 shadow-lg sm:h-24 sm:w-24">
-                <span className="flex h-full w-full items-center justify-center rounded-xl bg-primary/80 text-secondary-fixed backdrop-blur-sm">
+              <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl sm:h-24 sm:w-24">
+                <span className="flex h-full w-full items-center justify-center rounded-2xl bg-secondary-container text-on-secondary-container">
                   <Icon name="medication" size={52} />
                 </span>
                 {viaAdministracion && (
-                  <span className="absolute -bottom-2 -right-1 rounded-full bg-secondary px-2 py-0.5 font-label-sm text-[10px] font-bold uppercase tracking-wider text-on-secondary shadow-sm">
+                  <span className="absolute -bottom-2 -right-1 rounded-full bg-secondary px-2 py-0.5 font-label-sm text-label-sm text-on-secondary">
                     {viaAdministracion}
                   </span>
                 )}
@@ -55,7 +55,7 @@ export function MedicineHero({ producto }: { producto: ProductoResumenDto }) {
                     {producto.nombreComercial}
                   </p>
                 )}
-                <p className="mt-1 flex items-center gap-1.5 font-body-sm text-body-sm text-on-primary-container">
+                <p className="mt-1 flex items-center gap-1.5 font-body-sm text-body-sm text-primary-fixed">
                   <Icon name="science" size={16} className="text-secondary-fixed" />
                   <span>
                     {producto.principiosActivos.length
@@ -78,14 +78,11 @@ export function MedicineHero({ producto }: { producto: ProductoResumenDto }) {
             </div>
           </div>
 
-          <div className="relative flex flex-col items-center justify-center rounded-2xl bg-surface-container-lowest/10 p-space-lg text-center shadow-lg backdrop-blur-md lg:col-span-4">
-            <div className="mb-1 flex w-full items-center justify-between text-left">
-              <span className="font-label-sm text-label-sm font-bold uppercase tracking-wider text-on-primary-container">
-                Disponibilidad reportada
-              </span>
-              <span className="h-2 w-2 animate-pulse rounded-full bg-secondary-fixed" />
-            </div>
-            <p className="font-headline-xl text-headline-xl font-extrabold leading-none tracking-tight text-white">
+          <div className="relative flex animate-rise flex-col items-start rounded-2xl bg-surface-container-lowest p-space-lg text-on-surface shadow-float [animation-delay:160ms] lg:col-span-4">
+            <p className="font-label-md text-label-md text-on-surface-variant">
+              Disponibilidad reportada
+            </p>
+            <p className="tabular mt-space-2xs font-display-hero text-display-hero leading-none text-primary">
               {producto.farmaciasConExistencia}
             </p>
             <AvailabilityPill
@@ -97,7 +94,7 @@ export function MedicineHero({ producto }: { producto: ProductoResumenDto }) {
               }
               className="mt-2"
             />
-            <p className="mt-space-sm max-w-xs font-body-sm text-body-sm text-primary-fixed">
+            <p className="mt-space-sm max-w-xs font-body-sm text-body-sm text-on-surface-variant">
               La disponibilidad puede cambiar. Confirma las existencias con la farmacia antes de
               trasladarte.
             </p>
@@ -110,7 +107,7 @@ export function MedicineHero({ producto }: { producto: ProductoResumenDto }) {
 
 function HeroBadge({ icon, children }: { icon: string; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-container/80 px-space-md py-1.5 font-label-sm text-label-sm text-primary-fixed shadow-sm backdrop-blur-sm">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-container px-space-sm py-1.5 font-label-sm text-label-sm text-primary-fixed">
       <Icon name={icon} size={16} className="text-secondary-fixed" />
       {children}
     </span>
