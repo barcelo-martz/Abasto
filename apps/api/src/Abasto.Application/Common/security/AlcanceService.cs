@@ -77,6 +77,17 @@ public sealed class AlcanceService(ICurrentUser usuario, IAbastoDbContext db)
         _ => db.Distribuciones.Where(_ => false),
     };
 
+    /// <summary>La farmacia ve los que pide y los que cede; el supervisor, los que piden las farmacias de su municipio.</summary>
+    public IQueryable<Traslado> TrasladosVisibles() => usuario.Rol switch
+    {
+        RolUsuario.Administrador => db.Traslados,
+        RolUsuario.SupervisorMunicipal => db.Traslados.Where(t => db.Farmacias.Any(
+            f => f.Id == t.FarmaciaDestinoId && f.MunicipioId == usuario.MunicipioId)),
+        RolUsuario.PersonalFarmacia => db.Traslados.Where(
+            t => t.FarmaciaDestinoId == usuario.FarmaciaId || t.FarmaciaOrigenId == usuario.FarmaciaId),
+        _ => db.Traslados.Where(_ => false),
+    };
+
     public bool PuedeAccederAlmacen(Guid almacenId) =>
         usuario.Rol == RolUsuario.Administrador
         || (usuario.Rol == RolUsuario.PersonalAlmacen && usuario.AlmacenId == almacenId);

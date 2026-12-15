@@ -1,5 +1,6 @@
 using Abasto.Domain.Common;
 using Abasto.Domain.Enums;
+using Abasto.Domain.Events;
 using Abasto.Domain.Rules;
 
 namespace Abasto.Domain.Entities;
@@ -95,9 +96,23 @@ public class Inventario : EntidadBase
         RecalcularDisponibilidad(hoy, umbralBajoPct);
     }
 
-    private void RecalcularDisponibilidad(DateOnly hoy, int umbralBajoPct) =>
+    private ExistenciaActualizada? _evento;
+
+    /// <summary>Lo ocurrido desde la última vez que se retiró, para avisar a quien lo escucha. Nulo si nada cambió.</summary>
+    public ExistenciaActualizada? RetirarEvento()
+    {
+        var evento = _evento;
+        _evento = null;
+        return evento;
+    }
+
+    private void RecalcularDisponibilidad(DateOnly hoy, int umbralBajoPct)
+    {
         EstadoDisponibilidad = ReglasInventario.CalcularDisponibilidad(
             Cantidad - CantidadVencida(hoy), Minimo, Maximo, umbralBajoPct);
+        if (FarmaciaId is { } farmaciaId)
+            _evento = new ExistenciaActualizada(farmaciaId, ProductoId, EstadoDisponibilidad);
+    }
 }
 
 /// <summary>Partida de un producto dentro de un inventario, con su propia cantidad y vencimiento.</summary>
