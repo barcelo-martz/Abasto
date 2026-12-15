@@ -2,6 +2,7 @@
 
 import { RUTAS } from "@/config/routes";
 import { UnitStatus } from "@/features/admin/components/unit-status";
+import { UnseenAlertsNotice } from "@/features/alerts";
 import { useSesion } from "@/features/auth/session";
 import { DashboardSkeleton } from "@/features/pharmacy/components/dashboard-panels";
 import { Panel } from "@/features/pharmacy/components/panel";
@@ -41,6 +42,7 @@ export function SupervisorDashboardPage() {
           </Button>
         }
       />
+      <UnseenAlertsNotice />
       {error && (
         <Alert
           tone="error"

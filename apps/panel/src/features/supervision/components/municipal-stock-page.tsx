@@ -1,5 +1,6 @@
 "use client";
 
+import { cargarAlertas } from "@/features/alerts";
 import { ESTADO_STOCK, nombreDe, numero } from "@/features/pharmacy/stock";
 import {
   Alert,
@@ -224,6 +225,8 @@ export function MunicipalStockPage({ farmaciaId }: { farmaciaId?: string }) {
           onSaved={(existencia) => {
             actualizar(existencia);
             setAjuste(null);
+            // El límite nuevo puede abrir o cerrar una alerta
+            void cargarAlertas();
             // La fila puede cambiar de sitio: el aviso dice cómo quedó
             setAviso(
               `${nombreDe(ajuste.producto)} en ${ajuste.farmacia.nombre}: límites guardados. Estado: ${ESTADO_STOCK[existencia.estadoDisponibilidad].label}.`,
