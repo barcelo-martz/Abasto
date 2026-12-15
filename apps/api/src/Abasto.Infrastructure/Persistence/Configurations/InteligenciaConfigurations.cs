@@ -66,6 +66,9 @@ public class AlertaTempranaConfiguration : IEntityTypeConfiguration<AlertaTempra
         });
         b.Property(x => x.DiasEstimadosAgotamiento).HasPrecision(10, 2);
         b.HasIndex(x => new { x.FarmaciaId, x.Estado });
+        // Una sola vigente de cada tipo por producto y farmacia
+        b.HasIndex(x => new { x.FarmaciaId, x.ProductoId, x.Tipo }).IsUnique()
+            .HasFilter("estado IN ('ABIERTA', 'RECONOCIDA')");
         b.Ref<AlertaTemprana, Farmacia>(nameof(AlertaTemprana.FarmaciaId));
         b.Ref<AlertaTemprana, Producto>(nameof(AlertaTemprana.ProductoId));
         b.Ref<AlertaTemprana, Usuario>(nameof(AlertaTemprana.ReconocidaPorId));

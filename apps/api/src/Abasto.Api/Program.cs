@@ -1,5 +1,6 @@
 using Abasto.Api.Extensions;
 using Abasto.Api.Middleware;
+using Abasto.Api.Services;
 using Abasto.Application;
 using Abasto.Infrastructure;
 using Abasto.Infrastructure.Identity;
@@ -19,6 +20,7 @@ builder.Services.AddIdentidad();
 builder.Services.AddAutenticacionJwt(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ManejadorExcepciones>();
+builder.Services.AddHostedService<RevisionAlertas>();
 
 builder.Services
     .AddControllers()

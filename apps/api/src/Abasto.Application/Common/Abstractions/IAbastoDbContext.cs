@@ -27,5 +27,9 @@ public interface IAbastoDbContext
     DbSet<DistribucionDetalle> DistribucionesDetalle { get; }
     DbSet<OperacionSync> OperacionesSync { get; }
     DbSet<AlternativaProducto> AlternativasProducto { get; }
+    DbSet<AlertaTemprana> AlertasTempranas { get; }
+    DbSet<Traslado> Traslados { get; }
+    DbSet<TrasladoDetalle> TrasladosDetalle { get; }
+    DbSet<Notificacion> Notificaciones { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

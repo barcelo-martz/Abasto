@@ -63,6 +63,8 @@ public class DistribucionDetalleConfiguration : IEntityTypeConfiguration<Distrib
 
 public class TrasladoConfiguration : IEntityTypeConfiguration<Traslado>
 {
+    internal const string SecuenciaCodigo = "traslados_codigo_seq";
+
     public void Configure(EntityTypeBuilder<Traslado> b)
     {
         b.ToTable("traslados", t =>
@@ -70,8 +72,13 @@ public class TrasladoConfiguration : IEntityTypeConfiguration<Traslado>
             t.CheckEnum(typeof(EstadoTraslado), "traslados", "estado");
             t.HasCheckConstraint("ck_traslados_origen_destino", "farmacia_origen_id <> farmacia_destino_id");
         });
-        b.Property(x => x.Codigo).HasMaxLength(30).IsRequired();
+        // Lo numera la base de datos: dos farmacias pueden pedir a la vez sin chocar
+        b.Property(x => x.Codigo).HasMaxLength(30).IsRequired().HasDefaultValueSql(
+            $"'T-' || lpad(nextval('{SecuenciaCodigo}')::text, 6, '0')");
         b.Property(x => x.Motivo).HasMaxLength(300).IsRequired();
+        // Impide que se apruebe y se cancele a la vez
+        b.Property<uint>("xmin").HasColumnName("xmin").HasColumnType("xid").IsRowVersion();
+        b.HasIndex(x => new { x.FarmaciaDestinoId, x.Estado });
         b.Property(x => x.ComentarioResolucion).HasMaxLength(500);
         b.HasIndex(x => x.Codigo).IsUnique();
         b.HasMany(x => x.Detalles).WithOne().HasForeignKey(d => d.TrasladoId)

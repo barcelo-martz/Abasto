@@ -36,7 +36,8 @@ internal static class EscrituraDistribucion
         string? motivo, Guid usuarioId, DateTime ahora)
     {
         var movimiento = inventario.AplicarMovimiento(
-            db.LotePara(inventario, detalle), TipoMovimiento.EntradaDistribucion, cantidad, motivo, usuarioId, ahora);
+            db.LotePara(inventario, detalle.CodigoLote, detalle.FechaVencimiento),
+            TipoMovimiento.EntradaDistribucion, cantidad, motivo, usuarioId, ahora);
         movimiento.ReferenciaTipo = TipoReferenciaMovimiento.Distribucion;
         movimiento.ReferenciaId = detalle.DistribucionId;
         db.MovimientosInventario.Add(movimiento);
@@ -56,14 +57,14 @@ internal static class EscrituraDistribucion
     /// El lote con ese código y vencimiento. Si la unidad ya usa el código con otra fecha, se distingue con un
     /// sufijo: mezclarlos daría por buena mercancía vencida, y rechazarlo dejaría el envío sin poder recibirse.
     /// </summary>
-    private static LoteInventario LotePara(
-        this IAbastoDbContext db, Inventario inventario, DistribucionDetalle detalle)
+    internal static LoteInventario LotePara(
+        this IAbastoDbContext db, Inventario inventario, string codigoLote, DateOnly? fechaVencimiento)
     {
         for (var intento = 1; ; intento++)
         {
             var sufijo = intento == 1 ? "" : $"-{intento}";
-            var recorte = Math.Min(detalle.CodigoLote.Length, MaximoCodigoLote - sufijo.Length);
-            var codigo = detalle.CodigoLote[..recorte] + sufijo;
+            var recorte = Math.Min(codigoLote.Length, MaximoCodigoLote - sufijo.Length);
+            var codigo = codigoLote[..recorte] + sufijo;
             var lote = inventario.Lotes.SingleOrDefault(l => l.Codigo == codigo);
             if (lote is null)
             {
@@ -71,13 +72,13 @@ internal static class EscrituraDistribucion
                 {
                     InventarioId = inventario.Id,
                     Codigo = codigo,
-                    FechaVencimiento = detalle.FechaVencimiento,
+                    FechaVencimiento = fechaVencimiento,
                 };
                 // Al añadirlo, EF también lo enlaza con inventario.Lotes
                 db.LotesInventario.Add(lote);
                 return lote;
             }
-            if (lote.FechaVencimiento == detalle.FechaVencimiento) return lote;
+            if (lote.FechaVencimiento == fechaVencimiento) return lote;
         }
     }
 }

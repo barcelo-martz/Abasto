@@ -1,7 +1,9 @@
 using Abasto.Application.Common.Abstractions;
 using Abasto.Application.Common.Extensions;
+using Abasto.Application.Features.Alertas;
 using Abasto.Domain.Common;
 using Abasto.Domain.Entities;
+using Abasto.Domain.Events;
 using Abasto.Infrastructure.Persistence.Configurations;
 using Abasto.Infrastructure.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
@@ -64,13 +66,19 @@ public class AbastoDbContext(DbContextOptions<AbastoDbContext> options) : DbCont
         modelBuilder.HasDbFunction(() => BusquedaTexto.Normalizar(default!)).HasName("normalizar_texto");
         modelBuilder.HasDbFunction(() => BusquedaTexto.Distancia(default!, default!)).HasName("distancia_texto");
         modelBuilder.HasSequence(DistribucionConfiguration.SecuenciaCodigo);
+        modelBuilder.HasSequence(TrasladoConfiguration.SecuenciaCodigo);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AbastoDbContext).Assembly);
         modelBuilder.UseSnakeUpperEnums();
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         var ahora = DateTime.UtcNow;
+
+        // Las alertas se guardan junto con la existencia que las provoca
+        var eventos = ChangeTracker.Entries<Inventario>()
+            .Select(e => e.Entity.RetirarEvento()).OfType<ExistenciaActualizada>().ToList();
+        await GeneradorAlertas.AtenderAsync(this, eventos, ahora, cancellationToken);
 
         foreach (var entrada in ChangeTracker.Entries<EntidadBase>())
         {
@@ -85,6 +93,6 @@ public class AbastoDbContext(DbContextOptions<AbastoDbContext> options) : DbCont
             }
         }
 
-        return base.SaveChangesAsync(cancellationToken);
+        return await base.SaveChangesAsync(cancellationToken);
     }
 }

@@ -28,6 +28,8 @@ namespace Abasto.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence("distribuciones_codigo_seq");
 
+            modelBuilder.HasSequence("traslados_codigo_seq");
+
             modelBuilder.Entity("Abasto.Domain.Entities.AlertaTemprana", b =>
                 {
                     b.Property<Guid>("Id")
@@ -91,13 +93,18 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                     b.HasIndex("FarmaciaId", "Estado")
                         .HasDatabaseName("ix_alertas_tempranas_farmacia_id_estado");
 
+                    b.HasIndex("FarmaciaId", "ProductoId", "Tipo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_alertas_tempranas_farmacia_id_producto_id_tipo")
+                        .HasFilter("estado IN ('ABIERTA', 'RECONOCIDA')");
+
                     b.ToTable("alertas_tempranas", null, t =>
                         {
                             t.HasCheckConstraint("ck_alertas_tempranas_estado", "estado IN ('ABIERTA', 'RECONOCIDA', 'RESUELTA', 'DESCARTADA')");
 
                             t.HasCheckConstraint("ck_alertas_tempranas_severidad", "severidad IN ('BAJA', 'MEDIA', 'ALTA', 'CRITICA')");
 
-                            t.HasCheckConstraint("ck_alertas_tempranas_tipo", "tipo IN ('RUPTURA_INMINENTE', 'DESABASTECIMIENTO_PROYECTADO', 'SOBRESTOCK')");
+                            t.HasCheckConstraint("ck_alertas_tempranas_tipo", "tipo IN ('AGOTADO', 'MINIMO_ALCANZADO', 'RUPTURA_INMINENTE', 'DESABASTECIMIENTO_PROYECTADO', 'SOBRESTOCK')");
                         });
                 });
 
@@ -2834,9 +2841,11 @@ namespace Abasto.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Codigo")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
-                        .HasColumnName("codigo");
+                        .HasColumnName("codigo")
+                        .HasDefaultValueSql("'T-' || lpad(nextval('traslados_codigo_seq')::text, 6, '0')");
 
                     b.Property<string>("ComentarioResolucion")
                         .HasMaxLength(500)
@@ -2874,6 +2883,12 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("solicitado_por_id");
 
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_traslados");
 
@@ -2884,14 +2899,14 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_traslados_codigo");
 
-                    b.HasIndex("FarmaciaDestinoId")
-                        .HasDatabaseName("ix_traslados_farmacia_destino_id");
-
                     b.HasIndex("FarmaciaOrigenId")
                         .HasDatabaseName("ix_traslados_farmacia_origen_id");
 
                     b.HasIndex("SolicitadoPorId")
                         .HasDatabaseName("ix_traslados_solicitado_por_id");
+
+                    b.HasIndex("FarmaciaDestinoId", "Estado")
+                        .HasDatabaseName("ix_traslados_farmacia_destino_id_estado");
 
                     b.ToTable("traslados", null, t =>
                         {

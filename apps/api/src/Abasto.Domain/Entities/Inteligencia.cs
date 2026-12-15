@@ -46,6 +46,12 @@ public class AlertaTemprana : EntidadBase
     public EstadoAlerta Estado { get; set; }
     public Guid? ReconocidaPorId { get; set; }
     public DateTime? ResueltaEn { get; set; }
+
+    public void Resolver(DateTime ahora)
+    {
+        Estado = EstadoAlerta.Resuelta;
+        ResueltaEn = ahora;
+    }
 }
 
 public class Anomalia : EntidadBase
