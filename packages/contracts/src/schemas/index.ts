@@ -1,3 +1,4 @@
+export * from "./alertas";
 export * from "./auth";
 export * from "./admin";
 export * from "./catalogo";
@@ -8,3 +9,4 @@ export * from "./respuestas";
 export * from "./productos-admin";
 export * from "./supervision";
 export * from "./unidades-admin";
+export * from "./traslados";
