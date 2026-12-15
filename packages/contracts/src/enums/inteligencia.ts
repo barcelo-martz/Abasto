@@ -1,6 +1,8 @@
 import { crearEnum } from "./crear-enum";
 
 export const TipoAlerta = crearEnum([
+  "AGOTADO",
+  "MINIMO_ALCANZADO",
   "RUPTURA_INMINENTE",
   "DESABASTECIMIENTO_PROYECTADO",
   "SOBRESTOCK",

@@ -25,6 +25,11 @@ import {
   productosAdminSchema,
   registroRespuestaSchema,
   sesionActualDtoSchema,
+  alertasSchema,
+  notificacionesDtoSchema,
+  origenesTrasladoSchema,
+  trasladoDtoSchema,
+  trasladosSchema,
   existenciaMunicipalDtoSchema,
   stockMunicipalDtoSchema,
   usuariosAdminSchema,
@@ -49,6 +54,10 @@ import {
   type ProductoDetalleDto,
   type RegistroRespuesta,
   type SesionActualDto,
+  type AlertaDto,
+  type NotificacionesDto,
+  type OrigenTrasladoDto,
+  type TrasladoDto,
   type ExistenciaMunicipalDto,
   type StockMunicipalDto,
   type OpcionesCatalogo,
@@ -60,6 +69,11 @@ import type {
   ActualizarUsuarioPanelRequest,
   ConfirmarConteoRequest,
   AjustarLimitesRequest,
+  MarcarAlertasVistasRequest,
+  AprobarTrasladoRequest,
+  MarcarNotificacionesLeidasRequest,
+  RechazarTrasladoRequest,
+  SolicitarTrasladoRequest,
   ConfirmarRecepcionRequest,
   CrearUsuarioPanelRequest,
   GuardarAlmacenRequest,
@@ -77,6 +91,7 @@ import type {
 } from "../types";
 import type {
   EstadoDistribucion,
+  EstadoTraslado,
   EstadoUnidad,
   TipoMovimiento,
   TipoProducto,
@@ -91,6 +106,7 @@ const rutaInventario = ({ tipo, id }: UnidadGestion) =>
   `/api/panel/${tipo === "almacen" ? "warehouse" : "pharmacy"}/${encodeURIComponent(id)}/inventory`;
 
 const rutaDistribucion = (id: string) => `/api/panel/distributions/${encodeURIComponent(id)}`;
+const rutaTraslado = (id: string) => `/api/panel/transfers/${encodeURIComponent(id)}`;
 
 export function crearApi(http: ClienteHttp) {
   return {
@@ -325,6 +341,61 @@ export function crearApi(http: ClienteHttp) {
           datos,
           { ...o, esquema: existenciaMunicipalDtoSchema },
         ),
+      /** Medicamentos agotados o en el mínimo; primero lo que no se ha visto. */
+      alertas: (o?: OpcionesBasicas) =>
+        http.get<AlertaDto[]>("/api/panel/alerts", { ...o, esquema: alertasSchema }),
+      marcarAlertasVistas: (datos: MarcarAlertasVistasRequest, o?: OpcionesBasicas) =>
+        http.post<void>("/api/panel/alerts/seen", datos, o),
+    },
+    traslados: {
+      /** Primero los que esperan algo, luego los más recientes. */
+      listar: (parametros: { estado?: EstadoTraslado } = {}, o?: OpcionesBasicas) =>
+        http.get<TrasladoDto[]>(`/api/panel/transfers${construirQuery(parametros)}`, {
+          ...o,
+          esquema: trasladosSchema,
+        }),
+      /** Farmacias del municipio que tienen el producto, de la que más tiene a la que menos. */
+      origenes: (productoId: string, o?: OpcionesBasicas) =>
+        http.get<OrigenTrasladoDto[]>(
+          `/api/panel/transfers/sources${construirQuery({ productoId })}`,
+          {
+            ...o,
+            esquema: origenesTrasladoSchema,
+          },
+        ),
+      solicitar: (datos: SolicitarTrasladoRequest, o?: OpcionesBasicas) =>
+        http.post<TrasladoDto>("/api/panel/transfers", datos, { ...o, esquema: trasladoDtoSchema }),
+      cancelar: (id: string, o?: OpcionesBasicas) =>
+        http.post<TrasladoDto>(
+          `${rutaTraslado(id)}/cancel`,
+          {},
+          { ...o, esquema: trasladoDtoSchema },
+        ),
+      aprobar: (id: string, datos: AprobarTrasladoRequest, o?: OpcionesBasicas) =>
+        http.post<TrasladoDto>(`${rutaTraslado(id)}/approve`, datos, {
+          ...o,
+          esquema: trasladoDtoSchema,
+        }),
+      rechazar: (id: string, datos: RechazarTrasladoRequest, o?: OpcionesBasicas) =>
+        http.post<TrasladoDto>(`${rutaTraslado(id)}/reject`, datos, {
+          ...o,
+          esquema: trasladoDtoSchema,
+        }),
+      recibir: (id: string, o?: OpcionesBasicas) =>
+        http.post<TrasladoDto>(
+          `${rutaTraslado(id)}/receive`,
+          {},
+          { ...o, esquema: trasladoDtoSchema },
+        ),
+    },
+    notificaciones: {
+      listar: (o?: OpcionesBasicas) =>
+        http.get<NotificacionesDto>("/api/panel/notifications", {
+          ...o,
+          esquema: notificacionesDtoSchema,
+        }),
+      marcarLeidas: (datos: MarcarNotificacionesLeidasRequest, o?: OpcionesBasicas) =>
+        http.post<void>("/api/panel/notifications/read", datos, o),
     },
     admin: {
       dashboard: (o?: OpcionesBasicas) =>

@@ -313,6 +313,44 @@ describe("API de supervisión", () => {
     expect(peticion?.[1]).toMatchObject({ method: "PUT", body: '{"minimo":3,"maximo":null}' });
     expect(existencia.estadoDisponibilidad).toBe("DISPONIBLE");
   });
+
+  it("lista las alertas de ruptura y las marca como vistas", async () => {
+    const peticiones: [unknown, string | undefined, unknown][] = [];
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (url, init) => {
+          peticiones.push([url, init?.method, init?.body]);
+          if (init?.method === "POST") return new Response(null, { status: 204 });
+          return Response.json([
+            {
+              id: productoId,
+              farmaciaId,
+              farmacia: "Farmacia Vedado",
+              productoId,
+              producto: "Amoxicilina",
+              concentracion: null,
+              unidadInventario: "CAPSULA",
+              tipo: "MINIMO_ALCANZADO",
+              vista: false,
+              disponible: 4,
+              minimo: 10,
+              creadaEn: "2026-12-01T15:00:00.123456Z",
+            },
+          ]);
+        },
+      }),
+    );
+
+    const [alerta] = await api.supervision.alertas();
+    await api.supervision.marcarAlertasVistas({ ids: [productoId] });
+
+    expect(alerta?.tipo).toBe("MINIMO_ALCANZADO");
+    expect(peticiones).toEqual([
+      ["http://api/api/panel/alerts", "GET", undefined],
+      ["http://api/api/panel/alerts/seen", "POST", JSON.stringify({ ids: [productoId] })],
+    ]);
+  });
 });
 
 describe("API de existencias", () => {
@@ -473,5 +511,77 @@ describe("API de existencias", () => {
       idCliente: "00000000-0000-0000-0000-0000000000aa",
       cantidad: 8,
     });
+  });
+});
+
+describe("API de traslados", () => {
+  const id = "00000000-0000-0000-0000-0000000000a1";
+  const traslado = {
+    id,
+    codigo: "T-000001",
+    estado: "EN_TRANSITO",
+    farmaciaOrigenId: "00000000-0000-0000-0000-0000000000f1",
+    farmaciaOrigen: "Farmacia Vedado",
+    farmaciaDestinoId: "00000000-0000-0000-0000-0000000000f2",
+    farmaciaDestino: "Farmacia Línea",
+    productoId: "00000000-0000-0000-0000-000000000001",
+    producto: "Amoxicilina",
+    concentracion: "500 mg",
+    unidadInventario: "CAPSULA",
+    cantidadSolicitada: 20,
+    cantidadAprobada: 15,
+    motivo: "Se agotó",
+    comentarioResolucion: null,
+    solicitadoPor: "Ana Pérez",
+    solicitadoEn: "2026-12-01T15:00:00.123456Z",
+    resueltoEn: "2026-12-01T16:00:00Z",
+    disponibleOrigen: null,
+  };
+
+  it("aprueba un traslado y lee el resultado", async () => {
+    let peticion: [unknown, RequestInit | undefined] | undefined;
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (url, init) => {
+          peticion = [url, init];
+          return Response.json(traslado);
+        },
+      }),
+    );
+
+    const aprobado = await api.traslados.aprobar(id, { cantidad: 15, comentario: null });
+
+    expect(peticion?.[0]).toBe(`http://api/api/panel/transfers/${id}/approve`);
+    expect(peticion?.[1]).toMatchObject({
+      method: "POST",
+      body: '{"cantidad":15,"comentario":null}',
+    });
+    expect(aprobado.cantidadAprobada).toBe(15);
+  });
+
+  it("pide las farmacias que tienen un producto", async () => {
+    let ruta: unknown;
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (url) => {
+          ruta = url;
+          return Response.json([
+            {
+              farmaciaId: traslado.farmaciaOrigenId,
+              nombre: "Vedado",
+              direccion: "Calle 23",
+              disponible: 40,
+            },
+          ]);
+        },
+      }),
+    );
+
+    const [origen] = await api.traslados.origenes(traslado.productoId);
+
+    expect(ruta).toBe(`http://api/api/panel/transfers/sources?productoId=${traslado.productoId}`);
+    expect(origen?.disponible).toBe(40);
   });
 });
