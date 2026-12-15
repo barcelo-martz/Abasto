@@ -2,6 +2,12 @@
 
 import { AREA_POR_ROL, ETIQUETA_ROL, ICONO_ROL, MENU_POR_ROL } from "@/config/navigation";
 import { RUTAS } from "@/config/routes";
+import { olvidarAlertas, useAlertas, useVigilarAlertas } from "@/features/alerts";
+import {
+  NotificationsBell,
+  olvidarNotificaciones,
+  useVigilarNotificaciones,
+} from "@/features/notifications";
 import { limpiarSesion, obtenerSesion, useSesion } from "@/features/auth/session";
 import {
   AttentionNotice,
@@ -33,6 +39,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   // Solo farmacias y almacenes registran existencias
   const gestionaInventario = Boolean(sesion?.usuario.farmaciaId ?? sesion?.usuario.almacenId);
   useSincronizacion(gestionaInventario);
+  useVigilarAlertas(sesion?.usuario.rol === "SUPERVISOR_MUNICIPAL");
+  const { sinVer } = useAlertas();
+  // Hoy solo los traslados generan avisos, y los ven farmacias y supervisores
+  const rolSesion = sesion?.usuario.rol;
+  const recibeAvisos = rolSesion === "PERSONAL_FARMACIA" || rolSesion === "SUPERVISOR_MUNICIPAL";
+  useVigilarNotificaciones(recibeAvisos);
 
   useEffect(() => {
     const actual = obtenerSesion();
@@ -68,6 +80,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   function irAlAcceso() {
     limpiarSesion();
     olvidarInventarios();
+    olvidarAlertas();
+    olvidarNotificaciones();
     router.replace(RUTAS.login);
     router.refresh();
   }
@@ -93,6 +107,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 href: item.href,
                 icon: item.icon,
                 active: item === activa,
+                count: item.href === RUTAS.alertas && sinVer > 0 ? sinVer : null,
+                isWarning: true,
               })),
             },
           ]}
@@ -110,6 +126,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </span>
             }
             onMenuClick={openMenu}
+            notifications={
+              recibeAvisos && (
+                <NotificationsBell
+                  rutaDe={({ referenciaTipo }) =>
+                    referenciaTipo !== "Traslado"
+                      ? null
+                      : usuario.rol === "SUPERVISOR_MUNICIPAL"
+                        ? RUTAS.trasladosSupervisor
+                        : RUTAS.trasladosFarmacia
+                  }
+                />
+              )
+            }
             actions={
               <>
                 {gestionaInventario && <SyncStatus onOpen={() => setDialogo("cola")} />}

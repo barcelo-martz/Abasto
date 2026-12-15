@@ -36,6 +36,9 @@ export interface NotificationsMenuProps {
   onMarkAllRead?: () => void;
   tone?: "light" | "dark";
   trigger?: ReactNode;
+  /** Para cerrarlo desde fuera, por ejemplo al abrir un aviso. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 export function NotificationsMenu({
@@ -45,10 +48,12 @@ export function NotificationsMenu({
   onMarkAllRead,
   tone = "light",
   trigger,
+  open,
+  onOpenChange,
 }: NotificationsMenuProps) {
   const count = unreadCount ?? items.filter((i) => i.unread).length;
   return (
-    <Popover.Root>
+    <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger
         aria-label={count ? `Notificaciones: ${count} sin leer` : "Notificaciones"}
         className={cn(

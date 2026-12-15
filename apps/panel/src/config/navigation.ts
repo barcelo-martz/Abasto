@@ -31,6 +31,7 @@ export const MENU_POR_ROL: Partial<
     { href: RUTAS.farmacia, texto: "Resumen", icon: "dashboard" },
     { href: RUTAS_GESTION.farmacia.inventario, texto: "Inventario", icon: "inventory_2" },
     { href: RUTAS_GESTION.farmacia.distribuciones, texto: "Recepciones", icon: "local_shipping" },
+    { href: RUTAS.trasladosFarmacia, texto: "Traslados", icon: "move_up" },
     { href: RUTAS_GESTION.farmacia.conteo, texto: "Conteo físico", icon: "fact_check" },
     { href: RUTAS_GESTION.farmacia.movimientos, texto: "Movimientos", icon: "history" },
   ],
@@ -44,6 +45,8 @@ export const MENU_POR_ROL: Partial<
   SUPERVISOR_MUNICIPAL: [
     { href: RUTAS.supervisor, texto: "Resumen", icon: "dashboard" },
     { href: RUTAS.stockMunicipal, texto: "Stock del municipio", icon: "inventory_2" },
+    { href: RUTAS.alertas, texto: "Alertas", icon: "notifications" },
+    { href: RUTAS.trasladosSupervisor, texto: "Traslados", icon: "move_up" },
   ],
   ADMINISTRADOR: [
     { href: RUTAS.admin, texto: "Resumen", icon: "dashboard" },
