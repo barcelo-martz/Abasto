@@ -2,6 +2,11 @@
 
 import { AREA_POR_ROL, ETIQUETA_ROL, ICONO_ROL, MENU_POR_ROL } from "@/config/navigation";
 import { RUTAS } from "@/config/routes";
+import {
+  olvidarMensajesNuevos,
+  useMensajesNuevos,
+  useVigilarMensajes,
+} from "@/features/admin/messages-store";
 import { olvidarAlertas, useAlertas, useVigilarAlertas } from "@/features/alerts";
 import {
   NotificationsBell,
@@ -45,6 +50,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const rolSesion = sesion?.usuario.rol;
   const recibeAvisos = rolSesion === "PERSONAL_FARMACIA" || rolSesion === "SUPERVISOR_MUNICIPAL";
   useVigilarNotificaciones(recibeAvisos);
+  useVigilarMensajes(rolSesion === "ADMINISTRADOR");
+  const mensajesNuevos = useMensajesNuevos();
 
   useEffect(() => {
     const actual = obtenerSesion();
@@ -82,6 +89,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     olvidarInventarios();
     olvidarAlertas();
     olvidarNotificaciones();
+    olvidarMensajesNuevos();
     router.replace(RUTAS.login);
     router.refresh();
   }
@@ -107,7 +115,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 href: item.href,
                 icon: item.icon,
                 active: item === activa,
-                count: item.href === RUTAS.alertas && sinVer > 0 ? sinVer : null,
+                count:
+                  item.href === RUTAS.alertas && sinVer > 0
+                    ? sinVer
+                    : item.href === RUTAS.mensajes && mensajesNuevos > 0
+                      ? mensajesNuevos
+                      : null,
                 isWarning: true,
               })),
             },
