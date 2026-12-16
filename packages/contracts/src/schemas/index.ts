@@ -10,3 +10,4 @@ export * from "./productos-admin";
 export * from "./supervision";
 export * from "./unidades-admin";
 export * from "./traslados";
+export * from "./contacto";

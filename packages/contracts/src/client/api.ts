@@ -26,6 +26,8 @@ import {
   registroRespuestaSchema,
   sesionActualDtoSchema,
   alertasSchema,
+  mensajeContactoDtoSchema,
+  paginaMensajesContactoSchema,
   notificacionesDtoSchema,
   origenesTrasladoSchema,
   trasladoDtoSchema,
@@ -55,6 +57,8 @@ import {
   type RegistroRespuesta,
   type SesionActualDto,
   type AlertaDto,
+  type MensajeContactoDto,
+  type PaginaMensajesContactoDto,
   type NotificacionesDto,
   type OrigenTrasladoDto,
   type TrasladoDto,
@@ -70,6 +74,8 @@ import type {
   ConfirmarConteoRequest,
   AjustarLimitesRequest,
   MarcarAlertasVistasRequest,
+  CambiarEstadoMensajeRequest,
+  EnviarMensajeContactoRequest,
   AprobarTrasladoRequest,
   MarcarNotificacionesLeidasRequest,
   RechazarTrasladoRequest,
@@ -92,6 +98,7 @@ import type {
 import type {
   EstadoDistribucion,
   EstadoTraslado,
+  EstadoMensajeContacto,
   EstadoUnidad,
   TipoMovimiento,
   TipoProducto,
@@ -397,7 +404,30 @@ export function crearApi(http: ClienteHttp) {
       marcarLeidas: (datos: MarcarNotificacionesLeidasRequest, o?: OpcionesBasicas) =>
         http.post<void>("/api/panel/notifications/read", datos, o),
     },
+    contacto: {
+      /** Mensaje desde «Contáctenos»; con la sesión abierta, queda ligado a la cuenta. */
+      enviar: (datos: EnviarMensajeContactoRequest, o?: OpcionesBasicas) =>
+        http.post<void>("/api/contact", datos, o),
+    },
     admin: {
+      /** Bandeja de «Contáctenos», del mensaje más reciente al más antiguo. */
+      mensajes: (
+        parametros: { estado?: EstadoMensajeContacto; pagina?: number; tamanoPagina?: number } = {},
+        o?: OpcionesBasicas,
+      ) =>
+        http.get<PaginaMensajesContactoDto>(`/api/admin/messages${construirQuery(parametros)}`, {
+          ...o,
+          esquema: paginaMensajesContactoSchema,
+        }),
+      cambiarEstadoMensaje: (id: string, datos: CambiarEstadoMensajeRequest, o?: OpcionesBasicas) =>
+        http.put<MensajeContactoDto>(
+          `/api/admin/messages/${encodeURIComponent(id)}/status`,
+          datos,
+          {
+            ...o,
+            esquema: mensajeContactoDtoSchema,
+          },
+        ),
       dashboard: (o?: OpcionesBasicas) =>
         http.get<DashboardAdmin>("/api/admin/dashboard", { ...o, esquema: dashboardAdminSchema }),
       listarUsuarios: (o?: OpcionesBasicas) =>
