@@ -95,10 +95,12 @@ public class MensajeContactoConfiguration : IEntityTypeConfiguration<MensajeCont
     {
         b.ToTable("mensajes_contacto", t => t.CheckEnum(typeof(EstadoMensajeContacto), "mensajes_contacto", "estado"));
         b.Property(x => x.Nombre).HasMaxLength(150).IsRequired();
-        b.Property(x => x.Correo).HasMaxLength(254).IsRequired();
+        b.Property(x => x.Contacto).HasMaxLength(254).IsRequired();
         b.Property(x => x.Asunto).HasMaxLength(200).IsRequired();
-        b.Property(x => x.Mensaje).IsRequired();
+        b.Property(x => x.Mensaje).HasMaxLength(2000).IsRequired();
+        b.Property(x => x.Respuesta).HasMaxLength(2000);
         b.HasIndex(x => x.Estado);
+        b.HasIndex(x => x.CreadoEn); // la bandeja va del más reciente al más antiguo
         b.Ref<MensajeContacto, Usuario>(nameof(MensajeContacto.UsuarioId));
         b.Ref<MensajeContacto, Usuario>(nameof(MensajeContacto.RespondidoPorId));
     }

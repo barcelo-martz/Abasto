@@ -1454,11 +1454,11 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("asunto");
 
-                    b.Property<string>("Correo")
+                    b.Property<string>("Contacto")
                         .IsRequired()
                         .HasMaxLength(254)
                         .HasColumnType("character varying(254)")
-                        .HasColumnName("correo");
+                        .HasColumnName("contacto");
 
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamp with time zone")
@@ -1471,7 +1471,8 @@ namespace Abasto.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Mensaje")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
                         .HasColumnName("mensaje");
 
                     b.Property<string>("Nombre")
@@ -1489,7 +1490,8 @@ namespace Abasto.Infrastructure.Persistence.Migrations
                         .HasColumnName("respondido_por_id");
 
                     b.Property<string>("Respuesta")
-                        .HasColumnType("text")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
                         .HasColumnName("respuesta");
 
                     b.Property<Guid?>("UsuarioId")
@@ -1498,6 +1500,9 @@ namespace Abasto.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_mensajes_contacto");
+
+                    b.HasIndex("CreadoEn")
+                        .HasDatabaseName("ix_mensajes_contacto_creado_en");
 
                     b.HasIndex("Estado")
                         .HasDatabaseName("ix_mensajes_contacto_estado");
