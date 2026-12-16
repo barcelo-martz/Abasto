@@ -18,6 +18,7 @@ export const RUTAS = {
   farmacias: "/admin/farmacias",
   almacenes: "/admin/almacenes",
   catalogo: "/admin/catalogo",
+  mensajes: "/admin/mensajes",
   productoNuevo: "/admin/catalogo/nuevo",
   producto: (id: string) => `/admin/catalogo/${id}`,
 } as const;
