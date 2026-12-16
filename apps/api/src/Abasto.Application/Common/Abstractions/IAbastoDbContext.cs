@@ -31,5 +31,6 @@ public interface IAbastoDbContext
     DbSet<Traslado> Traslados { get; }
     DbSet<TrasladoDetalle> TrasladosDetalle { get; }
     DbSet<Notificacion> Notificaciones { get; }
+    DbSet<MensajeContacto> MensajesContacto { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

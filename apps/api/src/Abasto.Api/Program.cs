@@ -1,6 +1,9 @@
 using Abasto.Api.Extensions;
 using Abasto.Api.Middleware;
+using Abasto.Api.Controllers;
 using Abasto.Api.Services;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Mvc;
 using Abasto.Application;
 using Abasto.Infrastructure;
 using Abasto.Infrastructure.Identity;
@@ -21,6 +24,23 @@ builder.Services.AddAutenticacionJwt(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ManejadorExcepciones>();
 builder.Services.AddHostedService<RevisionAlertas>();
+builder.Services.AddRateLimiter(options =>
+{
+    // «Contáctenos» no exige cuenta: cada dirección puede enviar pocos mensajes seguidos
+    options.AddPolicy(ContactoController.LimiteEnvios, contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15) }));
+    options.OnRejected = async (rechazo, ct) =>
+    {
+        rechazo.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await rechazo.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            Title = "Demasiados mensajes seguidos",
+            Detail = "Ya recibimos varios mensajes tuyos. Espera unos minutos antes de enviar otro.",
+        }, options: null, contentType: "application/problem+json", cancellationToken: ct);
+    };
+});
 
 builder.Services
     .AddControllers()
@@ -72,6 +92,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

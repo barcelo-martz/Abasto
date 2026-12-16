@@ -70,7 +70,8 @@ public class MensajeContacto : EntidadBase
 {
     public Guid? UsuarioId { get; set; }
     public string Nombre { get; set; } = null!;
-    public string Correo { get; set; } = null!;
+    /// <summary>Correo o teléfono por el que se puede responder.</summary>
+    public string Contacto { get; set; } = null!;
     public string Asunto { get; set; } = null!;
     public string Mensaje { get; set; } = null!;
     public EstadoMensajeContacto Estado { get; set; }
