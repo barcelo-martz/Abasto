@@ -585,3 +585,53 @@ describe("API de traslados", () => {
     expect(origen?.disponible).toBe(40);
   });
 });
+
+describe("API de contacto", () => {
+  it("envía un mensaje y lee la bandeja del administrador", async () => {
+    const peticiones: [unknown, string | undefined][] = [];
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (url, init) => {
+          peticiones.push([url, init?.method]);
+          if (init?.method === "POST") return new Response(null, { status: 204 });
+          return Response.json({
+            items: [
+              {
+                id: "00000000-0000-0000-0000-0000000000c1",
+                nombre: "Elena Ruiz",
+                contacto: "+53 5 123 4567",
+                asunto: "Dato incorrecto",
+                mensaje: "La farmacia está cerrada.",
+                estado: "NUEVO",
+                registrado: false,
+                recibidoEn: "2026-12-01T15:00:00.123456Z",
+                respuesta: null,
+                respondidoPor: null,
+                respondidoEn: null,
+              },
+            ],
+            total: 1,
+            pagina: 1,
+            tamanoPagina: 20,
+            totalPaginas: 1,
+          });
+        },
+      }),
+    );
+
+    await api.contacto.enviar({
+      nombre: "Elena Ruiz",
+      contacto: "+53 5 123 4567",
+      asunto: "Dato incorrecto",
+      mensaje: "La farmacia está cerrada.",
+    });
+    const bandeja = await api.admin.mensajes({ estado: "NUEVO" });
+
+    expect(peticiones).toEqual([
+      ["http://api/api/contact", "POST"],
+      ["http://api/api/admin/messages?estado=NUEVO", "GET"],
+    ]);
+    expect(bandeja.items[0]?.estado).toBe("NUEVO");
+  });
+});
