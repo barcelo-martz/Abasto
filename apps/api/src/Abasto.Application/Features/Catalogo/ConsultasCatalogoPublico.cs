@@ -62,15 +62,7 @@ public sealed record GuiaProductoDto(
     DateTimeOffset? RevisadoEn);
 
 /// <summary>Producto alternativo validado para la ficha del medicamento.</summary>
-public sealed record AlternativaProductoDto(
-    Guid Id,
-    string Codigo,
-    string Nombre,
-    string? Concentracion,
-    string? Presentacion,
-    string? Motivo);
-
-/// <summary>Ficha del producto, sus principios activos, guía y alternativas validadas.</summary>
+/// <summary>Ficha del producto, sus principios activos, guía y las alternativas que hay en alguna farmacia.</summary>
 public sealed record ProductoDetalleDto(
     ProductoResumenDto Producto,
     IReadOnlyList<PrincipioActivoProductoDto> PrincipiosActivos,
@@ -372,22 +364,7 @@ public sealed class ObtenerProductoHandler(IAbastoDbContext db, TimeProvider rel
             .CountAsync(i => i.ProductoId == producto.Id && i.FarmaciaId != null
                 && i.Cantidad > i.Lotes.Where(l => l.FechaVencimiento < hoy).Sum(l => l.Cantidad), ct);
 
-        var alternativas = await (
-            from alternativa in db.AlternativasProducto.AsNoTracking()
-            join productoAlternativo in db.Productos.AsNoTracking()
-                on alternativa.AlternativaId equals productoAlternativo.Id
-            where alternativa.ProductoId == producto.Id
-                && alternativa.EstadoValidacion == EstadoValidacionAlternativa.Validada
-                && productoAlternativo.Activo
-            orderby productoAlternativo.Nombre
-            select new AlternativaProductoDto(
-                productoAlternativo.Id,
-                productoAlternativo.Codigo,
-                productoAlternativo.Nombre,
-                productoAlternativo.Concentracion,
-                productoAlternativo.Presentacion,
-                alternativa.Motivo))
-            .ToListAsync(ct);
+        var alternativas = await CalculoAlternativas.Disponibles(db, producto.Id, null, hoy, ct);
 
         var resumen = new ProductoResumenDto(
             producto.Id,

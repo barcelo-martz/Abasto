@@ -57,6 +57,17 @@ public sealed class CatalogoPublicoController(ISender mediador) : ControllerBase
     public async Task<ActionResult<ProductoDetalleDto>> ObtenerProducto(Guid productoId, CancellationToken ct) =>
         Ok(await mediador.Send(new ObtenerProductoQuery(productoId), ct));
 
+    /// <summary>Alternativas con el mismo principio activo que hay en alguna farmacia del ámbito.</summary>
+    [HttpGet("products/{productoId:guid}/alternatives")]
+    [AllowAnonymous]
+    [EndpointSummary("Consultar alternativas disponibles")]
+    [EndpointDescription("Devuelve productos con el mismo principio activo, o validados como sustitutos, que hay en alguna farmacia, y si el producto consultado está agotado en el ámbito.")]
+    [ProducesResponseType<AlternativasDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<AlternativasDto>> BuscarAlternativas(
+        Guid productoId, [FromQuery] Guid? municipioId, CancellationToken ct) =>
+        Ok(await mediador.Send(new BuscarAlternativasQuery(productoId, municipioId), ct));
+
     /// <summary>Busca disponibilidad por farmacia y distancia, con filtros territoriales y paginación.</summary>
     [HttpGet("products/{productoId:guid}/availability")]
     [AllowAnonymous]
