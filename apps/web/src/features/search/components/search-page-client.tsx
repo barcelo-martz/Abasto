@@ -8,6 +8,7 @@ import { PharmacyResults } from "./pharmacy-results";
 import { SearchFilterBar, type VistaResultados } from "./search-filter-bar";
 import { SearchHero } from "./search-hero";
 import { SearchSidebar } from "./search-sidebar";
+import { StockoutAlternatives } from "./stockout-alternatives";
 
 const TAMANO_PAGINA = 3;
 const TODOS_MUNICIPIOS = "todos";
@@ -115,11 +116,18 @@ export function SearchPageClient({
       ),
     enabled: productoIdSeleccionado !== null,
   });
-  const fichaProductoQuery = useQuery({
-    queryKey: ["catalogo", "producto", productoIdSeleccionado],
-    queryFn: ({ signal }) => api.catalogo.obtenerProducto(productoIdSeleccionado!, { signal }),
+  // Las farmacias consultadas son las del municipio elegido, o todas
+  const alternativasQuery = useQuery({
+    queryKey: ["catalogo", "alternativas", productoIdSeleccionado, municipioId],
+    queryFn: ({ signal }) =>
+      api.catalogo.alternativas(
+        productoIdSeleccionado!,
+        { municipioId: municipioId ?? undefined },
+        { signal },
+      ),
     enabled: productoIdSeleccionado !== null,
   });
+  const alternativas = alternativasQuery.data;
 
   const buscar = () => {
     setPaginaDisponibilidad(1);
@@ -220,6 +228,15 @@ export function SearchPageClient({
         }}
       />
       <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-start gap-8 px-margin-mobile py-8 md:px-margin lg:grid-cols-12 lg:px-margin-desktop">
+        {alternativas?.agotado && productoSeleccionado && (
+          <div className="lg:col-span-12">
+            <StockoutAlternatives
+              producto={productoSeleccionado.nombre}
+              ambito={municipio ? `en ${municipio.nombre}` : "en ninguna farmacia"}
+              alternativas={alternativas}
+            />
+          </div>
+        )}
         <PharmacyResults
           items={farmacias}
           unit={productoSeleccionado?.unidadInventario}
@@ -241,8 +258,9 @@ export function SearchPageClient({
           pharmacies={farmacias}
           selectedPharmacyId={farmaciaSeleccionada}
           onSelectPharmacy={setFarmaciaSeleccionadaId}
-          alternatives={fichaProductoQuery.data?.alternativas ?? []}
-          productDetailsLoading={fichaProductoQuery.isLoading}
+          alternatives={alternativas}
+          alternativesLoading={alternativasQuery.isLoading}
+          showAlternatives={!alternativas?.agotado}
           userLocation={ubicacion}
           showMap={vista !== "lista"}
           page={paginaDisponibilidad}

@@ -1,56 +1,37 @@
-import { RUTAS } from "@/config/routes";
 import type { AlternativaProductoDto } from "@abasto/contracts";
-import { EmptyState, MedicineCard } from "@abasto/ui";
+import { EmptyState } from "@abasto/ui";
+import { AlternativeCard, AlternativesWarning } from "./alternative-card";
 
+/** Pestaña de la ficha: sustitutos que hay en alguna farmacia del país. */
 export function MedicineAlternatives({ alternativas }: { alternativas: AlternativaProductoDto[] }) {
   return (
     <section className="flex flex-col gap-space-md rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm">
-      <header className="flex items-center justify-between gap-space-sm">
-        <div className="flex items-center gap-space-xs">
-          <span className="material-symbols-outlined text-[24px] text-secondary">
-            published_with_changes
-          </span>
-          <h2 className="font-headline-md text-headline-md text-primary">
-            Sustitutos y Alternativas del Cuadro Básico
-          </h2>
-        </div>
-        <span className="hidden rounded-full bg-secondary-container px-space-sm py-1 font-label-sm text-label-sm font-semibold text-on-secondary-container sm:inline">
-          Alternativas registradas
+      <header className="flex items-center gap-space-xs">
+        <span className="material-symbols-outlined text-[24px] text-secondary">
+          published_with_changes
         </span>
+        <h2 className="font-headline-md text-headline-md text-primary">
+          Alternativas con el mismo principio activo
+        </h2>
       </header>
       <p className="font-body-md text-body-md text-on-surface-variant">
-        Consulte a un profesional de la salud antes de modificar el tratamiento prescrito.
+        Medicamentos que contienen lo mismo y que hay ahora en alguna farmacia. Útiles si el tuyo se
+        agotó.
       </p>
+      <AlternativesWarning />
       {alternativas.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2">
           {alternativas.map((alternativa) => (
-            <MedicineCard
-              key={alternativa.id}
-              variant="unknown"
-              name={alternativa.nombre}
-              presentation={
-                [alternativa.concentracion, alternativa.presentacion].filter(Boolean).join(" · ") ||
-                alternativa.codigo
-              }
-              code={alternativa.codigo}
-              availabilityLabel="Disponibilidad no consultada"
-              details={
-                alternativa.motivo ? [{ label: "Motivo", value: alternativa.motivo }] : undefined
-              }
-              ctaHref={RUTAS.guiaDetalle(alternativa.id)}
-              ctaLabel="Ver ficha"
-            />
+            <AlternativeCard key={alternativa.id} alternativa={alternativa} />
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl bg-surface-container-lowest shadow-sm">
-          <EmptyState
-            compact
-            illustration="search"
-            title="No hay alternativas validadas"
-            description="La ficha del producto no incluye alternativas registradas por el catálogo."
-          />
-        </div>
+        <EmptyState
+          compact
+          illustration="search"
+          title="No hay alternativas disponibles"
+          description="Ninguna farmacia tiene ahora otro medicamento con el mismo principio activo."
+        />
       )}
     </section>
   );
