@@ -55,5 +55,6 @@ export const MENU_POR_ROL: Partial<
     { href: RUTAS.almacenes, texto: "Almacenes", icon: "warehouse" },
     { href: RUTAS.catalogo, texto: "Catálogo", icon: "medication" },
     { href: RUTAS.mensajes, texto: "Mensajes", icon: "mail" },
+    { href: RUTAS.parametros, texto: "Parámetros", icon: "tune" },
   ],
 };

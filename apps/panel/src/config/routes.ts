@@ -19,6 +19,7 @@ export const RUTAS = {
   almacenes: "/admin/almacenes",
   catalogo: "/admin/catalogo",
   mensajes: "/admin/mensajes",
+  parametros: "/admin/parametros",
   productoNuevo: "/admin/catalogo/nuevo",
   producto: (id: string) => `/admin/catalogo/${id}`,
 } as const;

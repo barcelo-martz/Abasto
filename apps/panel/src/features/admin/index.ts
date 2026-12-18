@@ -5,5 +5,6 @@ export { AdminUsersPage } from "./components/admin-users-page";
 export { MessagesPage } from "./components/messages-page";
 export { ProductFormPage } from "./components/product-form-page";
 export { ProductsPage } from "./components/products-page";
+export { SettingsPage } from "./components/settings-page";
 export { UnitFormPage } from "./components/unit-form-page";
 export { UnitsPage } from "./components/units-page";
