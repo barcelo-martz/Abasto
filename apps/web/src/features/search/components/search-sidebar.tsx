@@ -1,4 +1,4 @@
-import type { AlternativaProductoDto, DisponibilidadFarmaciaDto } from "@abasto/contracts";
+import type { AlternativasDto, DisponibilidadFarmaciaDto } from "@abasto/contracts";
 import { AlternativesPanel } from "./alternatives-panel";
 import { SearchMap } from "./search-map";
 
@@ -7,7 +7,8 @@ export function SearchSidebar({
   selectedPharmacyId,
   onSelectPharmacy,
   alternatives,
-  productDetailsLoading,
+  alternativesLoading,
+  showAlternatives,
   userLocation,
   showMap,
   page,
@@ -19,8 +20,10 @@ export function SearchSidebar({
   pharmacies: DisponibilidadFarmaciaDto[];
   selectedPharmacyId: string | null;
   onSelectPharmacy: (id: string) => void;
-  alternatives: AlternativaProductoDto[];
-  productDetailsLoading: boolean;
+  alternatives: AlternativasDto | undefined;
+  alternativesLoading: boolean;
+  /** Si ya se muestran arriba porque el medicamento está agotado, aquí sobran. */
+  showAlternatives: boolean;
   userLocation: { latitud: number; longitud: number } | null;
   showMap: boolean;
   page: number;
@@ -43,7 +46,9 @@ export function SearchSidebar({
           showPagination={showMapPagination}
         />
       )}
-      <AlternativesPanel alternatives={alternatives} loading={productDetailsLoading} />
+      {showAlternatives && (
+        <AlternativesPanel alternatives={alternatives} loading={alternativesLoading} />
+      )}
     </aside>
   );
 }
