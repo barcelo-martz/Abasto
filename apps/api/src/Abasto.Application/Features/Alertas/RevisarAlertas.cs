@@ -10,14 +10,17 @@ namespace Abasto.Application.Features.Alertas;
 
 /// <summary>
 /// Repasa la existencia de todas las farmacias. Cubre lo que cambia sin que nadie registre nada, como un lote que
-/// vence o un producto que se retira del catálogo.
+/// vence, un producto que se retira del catálogo o un umbral nuevo.
 /// </summary>
 public sealed record RevisarAlertasCommand : IRequest;
 
 public sealed class RevisarAlertasHandler(IAbastoDbContext db, TimeProvider reloj)
     : IRequestHandler<RevisarAlertasCommand>
 {
-    public async Task Handle(RevisarAlertasCommand cmd, CancellationToken ct)
+    public Task Handle(RevisarAlertasCommand cmd, CancellationToken ct) => RevisarTodas(db, reloj, ct);
+
+    /// <summary>Guarda farmacia por farmacia, para no tener todo el municipio en memoria.</summary>
+    public static async Task RevisarTodas(IAbastoDbContext db, TimeProvider reloj, CancellationToken ct)
     {
         var hoy = reloj.HoyEnCuba();
         var umbrales = await UmbralesInventario.CargarAsync(db, ct);
