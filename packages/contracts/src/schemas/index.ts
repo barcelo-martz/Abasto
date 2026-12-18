@@ -11,3 +11,4 @@ export * from "./supervision";
 export * from "./unidades-admin";
 export * from "./traslados";
 export * from "./contacto";
+export * from "./parametros";
