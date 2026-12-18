@@ -22,6 +22,7 @@ import {
   provinciasSchema,
   productoAdminDtoSchema,
   productoDetalleDtoSchema,
+  alternativasDtoSchema,
   productosAdminSchema,
   registroRespuestaSchema,
   sesionActualDtoSchema,
@@ -55,6 +56,7 @@ import {
   type FarmaciaAdminDto,
   type ProductoAdminDto,
   type ProductoDetalleDto,
+  type AlternativasDto,
   type RegistroRespuesta,
   type SesionActualDto,
   type AlertaDto,
@@ -170,6 +172,16 @@ export function crearApi(http: ClienteHttp) {
           ...o,
           esquema: productoDetalleDtoSchema,
         }),
+      /** Alternativas que hay en alguna farmacia; sin municipio, cuenta todo el país. */
+      alternativas: (
+        productoId: string,
+        parametros: { municipioId?: string } = {},
+        o?: OpcionesBasicas,
+      ) =>
+        http.get<AlternativasDto>(
+          `/api/catalog/products/${encodeURIComponent(productoId)}/alternatives${construirQuery(parametros)}`,
+          { ...o, esquema: alternativasDtoSchema },
+        ),
       disponibilidadPorFarmacia: (
         productoId: string,
         parametros: {

@@ -675,3 +675,45 @@ describe("API de parámetros", () => {
     expect(parametro?.valor).toBe(72);
   });
 });
+
+describe("API de alternativas", () => {
+  it("pide las alternativas de un producto en un municipio", async () => {
+    let ruta: unknown;
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (url) => {
+          ruta = url;
+          return Response.json({
+            agotado: true,
+            farmaciasConExistencia: 0,
+            items: [
+              {
+                id: "00000000-0000-0000-0000-0000000000b1",
+                codigo: "MED-0009",
+                nombre: "Paracetamol jarabe",
+                concentracion: "120 mg por 5 ml",
+                presentacion: "Frasco de 100 ml",
+                formaFarmaceutica: "JARABE",
+                principiosActivos: ["Paracetamol"],
+                farmaciasConExistencia: 3,
+                validada: false,
+                motivo: null,
+              },
+            ],
+          });
+        },
+      }),
+    );
+
+    const alternativas = await api.catalogo.alternativas("00000000-0000-0000-0000-000000000001", {
+      municipioId: "00000000-0000-0000-0000-0000000000a1",
+    });
+
+    expect(ruta).toBe(
+      "http://api/api/catalog/products/00000000-0000-0000-0000-000000000001/alternatives?municipioId=00000000-0000-0000-0000-0000000000a1",
+    );
+    expect(alternativas.agotado).toBe(true);
+    expect(alternativas.items[0]?.formaFarmaceutica).toBe("JARABE");
+  });
+});
