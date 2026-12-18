@@ -26,6 +26,7 @@ import {
   registroRespuestaSchema,
   sesionActualDtoSchema,
   alertasSchema,
+  parametrosSchema,
   mensajeContactoDtoSchema,
   paginaMensajesContactoSchema,
   notificacionesDtoSchema,
@@ -57,6 +58,7 @@ import {
   type RegistroRespuesta,
   type SesionActualDto,
   type AlertaDto,
+  type ParametroDto,
   type MensajeContactoDto,
   type PaginaMensajesContactoDto,
   type NotificacionesDto,
@@ -74,6 +76,7 @@ import type {
   ConfirmarConteoRequest,
   AjustarLimitesRequest,
   MarcarAlertasVistasRequest,
+  GuardarParametrosRequest,
   CambiarEstadoMensajeRequest,
   EnviarMensajeContactoRequest,
   AprobarTrasladoRequest,
@@ -410,6 +413,12 @@ export function crearApi(http: ClienteHttp) {
         http.post<void>("/api/contact", datos, o),
     },
     admin: {
+      /** Parámetros que se pueden ajustar sin cambiar el código. */
+      parametros: (o?: OpcionesBasicas) =>
+        http.get<ParametroDto[]>("/api/admin/settings", { ...o, esquema: parametrosSchema }),
+      /** Guarda los que cambian y devuelve todos con sus valores nuevos. */
+      guardarParametros: (datos: GuardarParametrosRequest, o?: OpcionesBasicas) =>
+        http.put<ParametroDto[]>("/api/admin/settings", datos, { ...o, esquema: parametrosSchema }),
       /** Bandeja de «Contáctenos», del mensaje más reciente al más antiguo. */
       mensajes: (
         parametros: { estado?: EstadoMensajeContacto; pagina?: number; tamanoPagina?: number } = {},

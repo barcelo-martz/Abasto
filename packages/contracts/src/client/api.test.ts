@@ -635,3 +635,43 @@ describe("API de contacto", () => {
     expect(bandeja.items[0]?.estado).toBe("NUEVO");
   });
 });
+
+describe("API de parámetros", () => {
+  it("guarda solo los parámetros que cambian", async () => {
+    let peticion: [unknown, RequestInit | undefined] | undefined;
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (url, init) => {
+          peticion = [url, init];
+          return Response.json([
+            {
+              clave: "confianza.horasDesactualizada",
+              grupo: "Confianza del dato",
+              etiqueta: "Dato desactualizado después de",
+              ayuda: "Pasadas estas horas sin confirmar…",
+              unidad: "horas",
+              valor: 72,
+              minimo: 2,
+              maximo: 2160,
+              porDefecto: 168,
+              actualizadoPor: "Rosa Vidal",
+              actualizadoEn: "2026-12-01T15:00:00.123456Z",
+            },
+          ]);
+        },
+      }),
+    );
+
+    const [parametro] = await api.admin.guardarParametros({
+      valores: { "confianza.horasDesactualizada": 72 },
+    });
+
+    expect(peticion?.[0]).toBe("http://api/api/admin/settings");
+    expect(peticion?.[1]).toMatchObject({
+      method: "PUT",
+      body: '{"valores":{"confianza.horasDesactualizada":72}}',
+    });
+    expect(parametro?.valor).toBe(72);
+  });
+});
