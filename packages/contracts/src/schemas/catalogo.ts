@@ -56,15 +56,31 @@ export const guiaProductoDtoSchema = z.object({
 });
 export type GuiaProductoDto = z.infer<typeof guiaProductoDtoSchema>;
 
+/** Un producto que puede sustituir a otro y que hay en alguna farmacia. */
 export const alternativaProductoDtoSchema = z.object({
   id,
   codigo: z.string(),
   nombre: z.string(),
   concentracion: z.string().nullable(),
   presentacion: z.string().nullable(),
+  formaFarmaceutica: z.enum(FormaFarmaceutica).nullable(),
+  principiosActivos: z.array(z.string()),
+  /** Farmacias en servicio que lo tienen, dentro del ámbito consultado. */
+  farmaciasConExistencia: z.number().int(),
+  /** Si un profesional la registró a mano; si no, coincide por principio activo. */
+  validada: z.boolean(),
+  /** Por qué se validó, en las registradas a mano. */
   motivo: z.string().nullable(),
 });
 export type AlternativaProductoDto = z.infer<typeof alternativaProductoDtoSchema>;
+
+export const alternativasDtoSchema = z.object({
+  /** Si el producto consultado no está en ninguna farmacia en servicio del ámbito. */
+  agotado: z.boolean(),
+  farmaciasConExistencia: z.number().int(),
+  items: z.array(alternativaProductoDtoSchema),
+});
+export type AlternativasDto = z.infer<typeof alternativasDtoSchema>;
 
 export const productoDetalleDtoSchema = z.object({
   producto: productoResumenDtoSchema,
