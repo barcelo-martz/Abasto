@@ -57,6 +57,16 @@ public sealed class CatalogoPublicoController(ISender mediador) : ControllerBase
     public async Task<ActionResult<ProductoDetalleDto>> ObtenerProducto(Guid productoId, CancellationToken ct) =>
         Ok(await mediador.Send(new ObtenerProductoQuery(productoId), ct));
 
+    /// <summary>Los medicamentos más consultados últimamente, para empezar la búsqueda.</summary>
+    [HttpGet("products/popular")]
+    [AllowAnonymous]
+    [EndpointSummary("Medicamentos más buscados")]
+    [EndpointDescription("Devuelve los más consultados en los últimos 30 días; si hay pocas consultas, completa con los que están en más farmacias.")]
+    [ProducesResponseType<IReadOnlyList<ProductoResumenDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ProductoResumenDto>>> ProductosPopulares(
+        [FromQuery, Range(1, 24)] int limite = 8, CancellationToken ct = default) =>
+        Ok(await mediador.Send(new ProductosPopularesQuery(limite), ct));
+
     /// <summary>Alternativas con el mismo principio activo que hay en alguna farmacia del ámbito.</summary>
     [HttpGet("products/{productoId:guid}/alternatives")]
     [AllowAnonymous]
@@ -87,10 +97,11 @@ public sealed class CatalogoPublicoController(ISender mediador) : ControllerBase
         [FromQuery] TipoPropiedadFarmacia? tipoPropiedad = null,
         [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
         [FromQuery, Range(1, 100)] int tamanoPagina = 20,
+        [FromQuery] bool soloConExistencia = false,
         CancellationToken ct = default) =>
         Ok(await mediador.Send(new BuscarDisponibilidadQuery(
             productoId, municipioId, latitud, longitud, radioKm, soloStockVerificado,
-            abiertaAhora, tipoPropiedad, pagina, tamanoPagina), ct));
+            abiertaAhora, tipoPropiedad, pagina, tamanoPagina, soloConExistencia), ct));
 
     /// <summary>Obtiene información pública y horarios de una farmacia.</summary>
     [HttpGet("pharmacies/{farmaciaId:guid}")]
@@ -101,4 +112,15 @@ public sealed class CatalogoPublicoController(ISender mediador) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<FarmaciaDetalleDto>> ObtenerFarmacia(Guid farmaciaId, CancellationToken ct) =>
         Ok(await mediador.Send(new ObtenerFarmaciaQuery(farmaciaId), ct));
+
+    /// <summary>Productos que tiene una farmacia y se pueden entregar ahora.</summary>
+    [HttpGet("pharmacies/{farmaciaId:guid}/products")]
+    [AllowAnonymous]
+    [EndpointSummary("Listar productos de una farmacia")]
+    [EndpointDescription("Devuelve lo que la farmacia puede entregar ahora, sin lo agotado ni lo vencido, con su estado y la confianza del dato.")]
+    [ProducesResponseType<IReadOnlyList<ProductoFarmaciaDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<ProductoFarmaciaDto>>> ListarProductosFarmacia(
+        Guid farmaciaId, CancellationToken ct) =>
+        Ok(await mediador.Send(new ListarProductosFarmaciaQuery(farmaciaId), ct));
 }
