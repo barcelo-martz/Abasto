@@ -30,3 +30,18 @@ export interface ActualizarUsuarioPanelRequest {
   direccion?: string | null;
   contrasenaTemporal?: string | null;
 }
+
+export interface CambiarEstadoCiudadanoRequest {
+  estado: "ACTIVO" | "BLOQUEADO" | "INACTIVO";
+  /** Obligatorio al bloquear o desactivar: queda en la auditoría. */
+  motivo?: string | null;
+}
+
+/** El correo no se cambia desde el perfil. */
+export interface ActualizarPerfilRequest {
+  nombres: string;
+  apellidos: string;
+  telefono?: string | null;
+  provinciaId: string;
+  municipioId: string;
+}

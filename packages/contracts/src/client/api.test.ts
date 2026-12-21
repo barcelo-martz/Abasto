@@ -717,3 +717,55 @@ describe("API de alternativas", () => {
     expect(alternativas.items[0]?.formaFarmaceutica).toBe("JARABE");
   });
 });
+
+describe("API de cuenta y ciudadanos", () => {
+  it("guarda el perfil y bloquea a un ciudadano", async () => {
+    const peticiones: [unknown, string | undefined, unknown][] = [];
+    const perfil = {
+      id: "00000000-0000-0000-0000-0000000000c1",
+      correo: "elena@correo.cu",
+      nombres: "Elena",
+      apellidos: "Ruiz",
+      telefono: null,
+      provinciaId: "00000000-0000-0000-0000-0000000000a1",
+      provincia: "La Habana",
+      municipioId: "00000000-0000-0000-0000-0000000000a2",
+      municipio: "Playa",
+    };
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (url, init) => {
+          peticiones.push([url, init?.method, init?.body]);
+          if (String(url).includes("citizens"))
+            return Response.json({
+              ...perfil,
+              estado: "BLOQUEADO",
+              registradoEn: "2026-12-01T15:00:00.123456Z",
+              ultimoAccesoEn: null,
+              provinciaId: undefined,
+              municipioId: undefined,
+            });
+          return Response.json(perfil);
+        },
+      }),
+    );
+
+    await api.cuenta.actualizarPerfil({
+      nombres: "Elena",
+      apellidos: "Ruiz",
+      provinciaId: perfil.provinciaId,
+      municipioId: perfil.municipioId,
+    });
+    const bloqueado = await api.admin.cambiarEstadoCiudadano(perfil.id, {
+      estado: "BLOQUEADO",
+      motivo: "Abuso",
+    });
+
+    expect(peticiones.map(([url, metodo]) => [url, metodo])).toEqual([
+      ["http://api/api/account/profile", "PUT"],
+      [`http://api/api/admin/citizens/${perfil.id}/status`, "PUT"],
+    ]);
+    expect(bloqueado.estado).toBe("BLOQUEADO");
+  });
+});

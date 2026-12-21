@@ -32,6 +32,7 @@ export const productoResumenDtoSchema = z.object({
   farmaciasConExistencia: z.number().int().nonnegative(),
 });
 export type ProductoResumenDto = z.infer<typeof productoResumenDtoSchema>;
+export const productosResumenSchema = z.array(productoResumenDtoSchema);
 
 export const paginaProductosSchema = paginaSchema(productoResumenDtoSchema).safeExtend({
   /** Nada coincidía con lo escrito y se devuelven nombres parecidos: hay que avisarlo. */

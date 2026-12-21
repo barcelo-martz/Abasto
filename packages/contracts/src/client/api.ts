@@ -27,6 +27,12 @@ import {
   registroRespuestaSchema,
   sesionActualDtoSchema,
   alertasSchema,
+  favoritosDtoSchema,
+  productosResumenSchema,
+  paginaCiudadanosSchema,
+  ciudadanoAdminDtoSchema,
+  perfilDtoSchema,
+  productosFarmaciaSchema,
   parametrosSchema,
   mensajeContactoDtoSchema,
   paginaMensajesContactoSchema,
@@ -60,6 +66,12 @@ import {
   type RegistroRespuesta,
   type SesionActualDto,
   type AlertaDto,
+  type FavoritosDto,
+  type ProductoResumenDto,
+  type CiudadanoAdminDto,
+  type PaginaCiudadanosDto,
+  type PerfilDto,
+  type ProductoFarmaciaDto,
   type ParametroDto,
   type MensajeContactoDto,
   type PaginaMensajesContactoDto,
@@ -78,6 +90,8 @@ import type {
   ConfirmarConteoRequest,
   AjustarLimitesRequest,
   MarcarAlertasVistasRequest,
+  ActualizarPerfilRequest,
+  CambiarEstadoCiudadanoRequest,
   GuardarParametrosRequest,
   CambiarEstadoMensajeRequest,
   EnviarMensajeContactoRequest,
@@ -103,6 +117,7 @@ import type {
 import type {
   EstadoDistribucion,
   EstadoTraslado,
+  EstadoUsuario,
   EstadoMensajeContacto,
   EstadoUnidad,
   TipoMovimiento,
@@ -147,6 +162,15 @@ export function crearApi(http: ClienteHttp) {
           esquema: paginaFarmaciasSchema,
         });
       },
+      /** Lo más consultado últimamente, para empezar la búsqueda. */
+      populares: (limite = 8, o?: OpcionesBasicas) =>
+        http.get<ProductoResumenDto[]>(
+          `/api/catalog/products/popular${construirQuery({ limite })}`,
+          {
+            ...o,
+            esquema: productosResumenSchema,
+          },
+        ),
       buscarProductos: (
         parametros: {
           consulta?: string;
@@ -190,6 +214,8 @@ export function crearApi(http: ClienteHttp) {
           longitud?: number;
           radioKm?: number;
           soloStockVerificado?: boolean;
+          /** Solo las farmacias que tienen algo que se pueda entregar. */
+          soloConExistencia?: boolean;
           abiertaAhora?: boolean;
           tipoPropiedad?: TipoPropiedadFarmacia;
           pagina?: number;
@@ -212,6 +238,32 @@ export function crearApi(http: ClienteHttp) {
           ...o,
           esquema: farmaciaDetalleDtoSchema,
         }),
+      /** Lo que la farmacia puede entregar ahora, por categoría y nombre. */
+      productosFarmacia: (farmaciaId: string, o?: OpcionesBasicas) =>
+        http.get<ProductoFarmaciaDto[]>(
+          `/api/catalog/pharmacies/${encodeURIComponent(farmaciaId)}/products`,
+          { ...o, esquema: productosFarmaciaSchema },
+        ),
+    },
+    cuenta: {
+      /** Medicamentos y farmacias que guardó el ciudadano. */
+      favoritos: (o?: OpcionesBasicas) =>
+        http.get<FavoritosDto>("/api/account/favorites", { ...o, esquema: favoritosDtoSchema }),
+      /** Guardar o quitar. Repetirlo no cambia nada. */
+      cambiarFavorito: (
+        tipo: "medicamento" | "farmacia",
+        id: string,
+        guardar: boolean,
+        o?: OpcionesBasicas,
+      ) => {
+        const ruta = `/api/account/favorites/${tipo === "medicamento" ? "products" : "pharmacies"}/${encodeURIComponent(id)}`;
+        return guardar ? http.put<void>(ruta, undefined, o) : http.delete<void>(ruta, o);
+      },
+      /** Datos del ciudadano con la sesión abierta. */
+      perfil: (o?: OpcionesBasicas) =>
+        http.get<PerfilDto>("/api/account/profile", { ...o, esquema: perfilDtoSchema }),
+      actualizarPerfil: (datos: ActualizarPerfilRequest, o?: OpcionesBasicas) =>
+        http.put<PerfilDto>("/api/account/profile", datos, { ...o, esquema: perfilDtoSchema }),
     },
     auth: {
       registro: (datos: RegistroRequest, o?: OpcionesBasicas) =>
@@ -425,6 +477,29 @@ export function crearApi(http: ClienteHttp) {
         http.post<void>("/api/contact", datos, o),
     },
     admin: {
+      /** Cuentas de ciudadanos, de la más reciente a la más antigua. */
+      ciudadanos: (
+        parametros: {
+          consulta?: string;
+          estado?: EstadoUsuario;
+          pagina?: number;
+          tamanoPagina?: number;
+        } = {},
+        o?: OpcionesBasicas,
+      ) =>
+        http.get<PaginaCiudadanosDto>(`/api/admin/citizens${construirQuery(parametros)}`, {
+          ...o,
+          esquema: paginaCiudadanosSchema,
+        }),
+      cambiarEstadoCiudadano: (
+        id: string,
+        datos: CambiarEstadoCiudadanoRequest,
+        o?: OpcionesBasicas,
+      ) =>
+        http.put<CiudadanoAdminDto>(`/api/admin/citizens/${encodeURIComponent(id)}/status`, datos, {
+          ...o,
+          esquema: ciudadanoAdminDtoSchema,
+        }),
       /** Parámetros que se pueden ajustar sin cambiar el código. */
       parametros: (o?: OpcionesBasicas) =>
         http.get<ParametroDto[]>("/api/admin/settings", { ...o, esquema: parametrosSchema }),
