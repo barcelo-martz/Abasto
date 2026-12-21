@@ -1,7 +1,7 @@
 "use client";
 
 import type { DisponibilidadFarmaciaDto } from "@abasto/contracts";
-import { Icon, Pagination, Spinner } from "@abasto/ui";
+import { Icon, Spinner } from "@abasto/ui";
 import dynamic from "next/dynamic";
 
 const PharmacyLeafletMap = dynamic(() => import("./pharmacy-leaflet-map"), {
@@ -18,19 +18,11 @@ export function SearchMap({
   selectedPharmacyId,
   onSelectPharmacy,
   userLocation,
-  page,
-  totalPages,
-  onPageChange,
-  showPagination,
 }: {
   pharmacies: DisponibilidadFarmaciaDto[];
   selectedPharmacyId: string | null;
   onSelectPharmacy: (id: string) => void;
   userLocation: { latitud: number; longitud: number } | null;
-  page: number;
-  totalPages: number;
-  onPageChange: (page: number) => void;
-  showPagination: boolean;
 }) {
   return (
     <section className="overflow-hidden rounded-2xl bg-surface-container-lowest shadow-sm">
@@ -39,11 +31,11 @@ export function SearchMap({
           <Icon name="explore" size={20} className="text-secondary" />
           Mapa de farmacias
         </h2>
-        <span className="font-label-sm text-label-sm text-on-surface-variant">
-          {pharmacies.length} en esta página
+        <span className="font-label-sm text-label-sm text-on-surface-variant max-lg:hidden">
+          Señala una farmacia en la lista para verla aquí
         </span>
       </header>
-      <div className="h-[420px] overflow-hidden">
+      <div className="h-72 overflow-hidden lg:h-[460px]">
         <PharmacyLeafletMap
           pharmacies={pharmacies}
           selectedPharmacyId={selectedPharmacyId}
@@ -51,11 +43,6 @@ export function SearchMap({
           userLocation={userLocation}
         />
       </div>
-      {showPagination && totalPages > 1 && (
-        <nav aria-label="Paginación del mapa" className="flex justify-center p-3">
-          <Pagination page={page} pageCount={totalPages} onPageChange={onPageChange} />
-        </nav>
-      )}
     </section>
   );
 }

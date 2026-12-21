@@ -58,6 +58,15 @@ export function limpiarSesion() {
   window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
 }
 
+/** Cambia los datos del usuario guardados en la sesión, por ejemplo tras editar el perfil. */
+export function actualizarUsuarioSesion(cambios: Partial<SesionUsuario>) {
+  const sesion = obtenerSesion();
+  if (!sesion) return;
+  const storage = localStorage.getItem(STORAGE_KEYS.accessToken) ? localStorage : sessionStorage;
+  storage.setItem(STORAGE_KEYS.usuario, JSON.stringify({ ...sesion.usuario, ...cambios }));
+  emitirCambioSesion();
+}
+
 export function emitirCambioSesion() {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));

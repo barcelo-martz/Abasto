@@ -5,7 +5,10 @@ import { AlternativeCard, AlternativesWarning } from "./alternative-card";
 /** Pestaña de la ficha: sustitutos que hay en alguna farmacia del país. */
 export function MedicineAlternatives({ alternativas }: { alternativas: AlternativaProductoDto[] }) {
   return (
-    <section className="flex flex-col gap-space-md rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm">
+    <section
+      id="alternativas"
+      className="flex scroll-mt-24 flex-col gap-space-md rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm"
+    >
       <header className="flex items-center gap-space-xs">
         <span className="material-symbols-outlined text-[24px] text-secondary">
           published_with_changes

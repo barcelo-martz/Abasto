@@ -25,7 +25,13 @@ function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const registroPendiente = searchParams.get("registro") === "pendiente";
+  // Solo rutas del propio portal: un enlace externo aquí serviría para engañar a la persona
+  const volver = searchParams.get("volver");
+  const destino =
+    volver && volver.startsWith("/") && !volver.startsWith("//") ? volver : RUTAS.inicio;
   const [errorGeneral, setErrorGeneral] = useState<string>();
+  // Bloqueada o desactivada por el administrador: la persona necesita saber cómo pedir que la revisen
+  const [cuentaInactiva, setCuentaInactiva] = useState(false);
   const [recordar, setRecordar] = useState(false);
   const {
     register,
@@ -52,11 +58,15 @@ function LoginPageContent() {
       storage.setItem("abasto.refreshToken", respuesta.refreshToken);
       storage.setItem("abasto.usuario", JSON.stringify(respuesta.usuario));
       emitirCambioSesion();
-      router.push(RUTAS.inicio);
+      router.push(destino);
       router.refresh();
     },
     onError: (error) => {
       if (esApiError(error)) {
+        if (error.status === 403 && !/verific/i.test(error.message)) {
+          setCuentaInactiva(true);
+          return;
+        }
         for (const campo of ["correo", "contrasena"] as (keyof LoginInput)[]) {
           const mensaje = error.erroresPorCampo[campo]?.[0];
           if (mensaje) setError(campo, { type: "server", message: mensaje });
@@ -70,6 +80,7 @@ function LoginPageContent() {
 
   function enviar(datos: LoginInput) {
     setErrorGeneral(undefined);
+    setCuentaInactiva(false);
     clearErrors();
     login.mutate(datos);
   }
@@ -80,6 +91,19 @@ function LoginPageContent() {
       description="Accede para consultar medicamentos y gestionar tus recetas."
       pitch="Consulta disponibilidad, sigue tratamientos y organiza tus recetas desde una sola cuenta"
     >
+      {cuentaInactiva && (
+        <Alert
+          tone="error"
+          title="Tu cuenta no está activa"
+          description="Puede que esté bloqueada o desactivada. Escríbele al administrador para saber por qué y pedir que la revise."
+          actions={
+            <Button asChild variant="tonal" size="sm" leadingIcon="mail">
+              <Link href={RUTAS.contacto}>Escribir al administrador</Link>
+            </Button>
+          }
+          className="mb-space-sm"
+        />
+      )}
       {errorGeneral && (
         <Alert
           tone="error"
@@ -88,7 +112,7 @@ function LoginPageContent() {
           className="mb-space-sm"
         />
       )}
-      {registroPendiente && !errorGeneral && (
+      {registroPendiente && !errorGeneral && !cuentaInactiva && (
         <Alert
           tone="info"
           title="Verifica tu correo"

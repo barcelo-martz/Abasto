@@ -3,7 +3,7 @@
 import { PageHeroMap } from "@/components/layout/page-hero";
 import { RUTAS } from "@/config/routes";
 import { api } from "@/lib/api";
-import { limpiarSesion, useSesion } from "@/lib/session";
+import { limpiarSesion, obtenerSesion, useSesion } from "@/lib/session";
 import {
   Alert,
   Breadcrumbs,
@@ -36,8 +36,9 @@ export function AccountPage() {
   const [logoutPending, setLogoutPending] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
 
+  // Al cargar la página, el primer render aún no ve la sesión: se mira la guardada para no echar a nadie por error
   useEffect(() => {
-    if (!session) router.replace(RUTAS.login);
+    if (!session && !obtenerSesion()) router.replace(RUTAS.login);
   }, [router, session]);
 
   if (!session) {
@@ -118,7 +119,9 @@ export function AccountPage() {
                     {usuario.correo}
                   </p>
                   <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    Datos de perfil asociados a tu sesión actual
+                    {usuario.rol === "CIUDADANO"
+                      ? "Puedes editar tus datos en la pestaña Perfil"
+                      : "Datos de perfil asociados a tu sesión actual"}
                   </p>
                 </div>
               </div>
@@ -163,7 +166,13 @@ export function AccountPage() {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="perfil">
-            <AccountProfilePanel name={name} email={usuario.correo} role={role} />
+            <AccountProfilePanel
+              name={name}
+              email={usuario.correo}
+              role={role}
+              editable={usuario.rol === "CIUDADANO"}
+              accessToken={authenticatedSession.accessToken}
+            />
           </TabsContent>
           <TabsContent value="seguridad">
             <AccountSecurityPanel email={usuario.correo} role={role} />

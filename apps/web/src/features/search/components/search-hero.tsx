@@ -1,11 +1,9 @@
 "use client";
 
 import { PageHero } from "@/components/layout/page-hero";
-import { RUTAS } from "@/config/routes";
 import { MedicineAutocomplete, SearchSuggestions } from "@/features/catalog";
 import type { MunicipioDto, ProductoResumenDto } from "@abasto/contracts";
 import { Button, Icon, Select } from "@abasto/ui";
-import Link from "next/link";
 
 export interface SearchHeroProps {
   query: string;
@@ -20,7 +18,6 @@ export interface SearchHeroProps {
   selectedProductId: string | null;
   onSelectProduct: (id: string | null) => void;
   selectedProduct?: ProductoResumenDto;
-  pharmacyCount: number;
   locating: boolean;
   hasLocation: boolean;
   locationError?: string;
@@ -44,7 +41,6 @@ export function SearchHero({
   selectedProductId,
   onSelectProduct,
   selectedProduct,
-  pharmacyCount,
   locating,
   hasLocation,
   locationError,
@@ -56,16 +52,8 @@ export function SearchHero({
   return (
     <PageHero
       crumbs={[{ label: "Buscar medicamentos" }]}
-      title={
-        selectedProduct
-          ? `${selectedProduct.nombre} ${selectedProduct.concentracion ?? ""}`.trim()
-          : "¿Qué medicamento necesitas?"
-      }
-      description={
-        selectedProduct
-          ? `${pharmacyCount} ${pharmacyCount === 1 ? "farmacia coincide" : "farmacias coinciden"} con tu búsqueda.`
-          : "Escribe el nombre o el principio activo y elige un producto para ver dónde hay."
-      }
+      title="¿Qué medicamento necesitas?"
+      description="Busca por nombre o principio activo: verás qué es, si necesita receta y qué farmacias lo tienen."
     >
       <div className="flex flex-col gap-space-md">
         <form
@@ -153,19 +141,10 @@ export function SearchHero({
             Buscar
           </Button>
         </form>
-        {approximate && !selectedProduct && (
+        {approximate && (
           <SearchSuggestions query={query.trim()} products={products} onSelect={onSelectProduct} />
         )}
         <div className="flex flex-wrap items-center gap-space-xs">
-          {selectedProduct && (
-            <Link
-              href={RUTAS.guiaDetalle(selectedProduct.id)}
-              className="flex min-h-11 cursor-pointer items-center gap-space-xs rounded-xl bg-white/10 px-space-md font-label-md text-label-md text-white transition-colors hover:bg-white/20"
-            >
-              <Icon name="description" size={16} />
-              Ficha del medicamento
-            </Link>
-          )}
           <button
             type="button"
             onClick={onUseLocation}
