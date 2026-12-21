@@ -6,3 +6,9 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Leaflet usa z-index altos en sus capas: sin un contexto propio, el mapa tapa los diálogos y menús */
+.leaflet-container {
+  isolation: isolate;
+  z-index: 0;
+}
