@@ -12,3 +12,5 @@ export * from "./unidades-admin";
 export * from "./traslados";
 export * from "./contacto";
 export * from "./parametros";
+export * from "./cuentas";
+export * from "./favoritos";
