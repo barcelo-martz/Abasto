@@ -39,6 +39,7 @@ export default function PharmacyLeafletMap({
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <FitMapToResults points={bounds} />
+      <FocusSelected pharmacies={pharmacies} selectedPharmacyId={selectedPharmacyId} />
       {pharmacies.map((pharmacy) => (
         <CircleMarker
           key={pharmacy.farmaciaId}
@@ -90,6 +91,27 @@ export default function PharmacyLeafletMap({
       )}
     </MapContainer>
   );
+}
+
+/** Al señalar una farmacia en la lista, el mapa va hacia ella, como en el directorio de farmacias. */
+function FocusSelected({
+  pharmacies,
+  selectedPharmacyId,
+}: {
+  pharmacies: DisponibilidadFarmaciaDto[];
+  selectedPharmacyId: string | null;
+}) {
+  const map = useMap();
+  const elegida = pharmacies.find((pharmacy) => pharmacy.farmaciaId === selectedPharmacyId);
+  const lat = elegida?.latitud;
+  const lng = elegida?.longitud;
+
+  useEffect(() => {
+    if (lat === undefined || lng === undefined) return;
+    map.flyTo({ lat, lng }, Math.max(map.getZoom(), 15), { duration: 0.6 });
+  }, [map, lat, lng]);
+
+  return null;
 }
 
 function FitMapToResults({ points }: { points: readonly (readonly [number, number])[] }) {

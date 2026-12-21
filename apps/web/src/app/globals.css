@@ -12,3 +12,9 @@
     width: 0;
   }
 }
+
+/* Leaflet usa z-index altos en sus capas: sin un contexto propio, el mapa tapa los diálogos y menús */
+.leaflet-container {
+  isolation: isolate;
+  z-index: 0;
+}

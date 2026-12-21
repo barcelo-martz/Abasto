@@ -7,7 +7,9 @@ import { ApiError } from "@abasto/contracts";
 import { AlertCard, Button, Icon, Spinner } from "@abasto/ui";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import { FavoriteButton } from "@/features/favorites";
 import { PharmacyLocationMap } from "./pharmacy-location-map";
+import { PharmacyProducts } from "./pharmacy-products";
 
 const dias = {
   LUNES: "Lunes",
@@ -97,6 +99,7 @@ export function PharmacyDetail({ id }: { id: string }) {
                 Cómo llegar
               </a>
             </Button>
+            <FavoriteButton tipo="farmacia" id={farmacia.id} nombre={farmacia.nombre} claro />
             {farmacia.telefono && (
               <Button
                 asChild
@@ -116,6 +119,7 @@ export function PharmacyDetail({ id }: { id: string }) {
       <div className="mx-auto w-full max-w-360 px-margin-mobile py-space-2xl md:px-margin lg:px-margin-desktop">
         <div className="grid grid-cols-1 items-start gap-gutter-lg lg:grid-cols-12">
           <section className="flex flex-col gap-space-lg lg:col-span-8">
+            <PharmacyProducts farmaciaId={farmacia.id} activa={activa} />
             <div className="flex flex-col gap-space-md rounded-2xl bg-surface-container-lowest p-space-lg shadow-card">
               <div className="flex flex-col justify-between gap-space-sm sm:flex-row sm:items-center">
                 <div>
@@ -161,10 +165,10 @@ export function PharmacyDetail({ id }: { id: string }) {
                 <Icon name="info" size={28} className="text-secondary" />
                 <div>
                   <h2 className="font-headline-sm text-headline-sm text-primary">
-                    ¿Buscas un medicamento?
+                    ¿No está lo que buscas?
                   </h2>
                   <p className="font-body-sm text-body-sm text-on-surface-variant">
-                    Consulta el catálogo y la disponibilidad reportada en la red de farmacias.
+                    Búscalo en toda la red: te mostramos qué farmacias lo tienen.
                   </p>
                 </div>
               </div>

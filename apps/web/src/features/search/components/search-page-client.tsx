@@ -1,18 +1,25 @@
 "use client";
 
 import { api } from "@/lib/api";
-import type { MunicipioDto, TipoPropiedadFarmacia } from "@abasto/contracts";
+import type { MunicipioDto, ProductoResumenDto, TipoPropiedadFarmacia } from "@abasto/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
+import { AlternativesPanel } from "./alternatives-panel";
 import { PharmacyResults } from "./pharmacy-results";
-import { SearchFilterBar, type VistaResultados } from "./search-filter-bar";
+import { ProductList } from "./product-list";
+import { SearchFilterBar } from "./search-filter-bar";
 import { SearchHero } from "./search-hero";
-import { SearchSidebar } from "./search-sidebar";
+import { SearchMap } from "./search-map";
+import { SelectedProduct } from "./selected-product";
 import { StockoutAlternatives } from "./stockout-alternatives";
 
-const TAMANO_PAGINA = 3;
+const TAMANO_PAGINA = 10;
 const TODOS_MUNICIPIOS = "todos";
 
+/**
+ * Buscador del portal en una sola vista que no cambia de forma: a la izquierda, los medicamentos (lo más buscado o
+ * lo que coincide con lo escrito); a la derecha, el elegido, con lo que es, sus farmacias y el mapa.
+ */
 export function SearchPageClient({
   initialQuery,
   initialMunicipalityId,
@@ -22,7 +29,7 @@ export function SearchPageClient({
   initialMunicipalityId?: string | null;
   initialProductId?: string | null;
 }) {
-  const consultaInicial = initialQuery?.trim() || "Amoxicilina";
+  const consultaInicial = initialQuery?.trim() ?? "";
   const [query, setQuery] = useState(consultaInicial);
   const [consultaEnviada, setConsultaEnviada] = useState(consultaInicial);
   const [productoId, setProductoId] = useState<string | null>(initialProductId ?? null);
@@ -37,7 +44,8 @@ export function SearchPageClient({
   const [soloStockVerificado, setSoloStockVerificado] = useState(false);
   const [abiertaAhora, setAbiertaAhora] = useState(false);
   const [tipoPropiedad, setTipoPropiedad] = useState<TipoPropiedadFarmacia | null>(null);
-  const [vista, setVista] = useState<VistaResultados>("dividida");
+  // Por defecto, solo donde se puede conseguir: es lo que la persona viene a saber
+  const [soloConExistencia, setSoloConExistencia] = useState(true);
 
   const productosQuery = useQuery({
     queryKey: ["catalogo", "productos", consultaEnviada],
@@ -48,19 +56,33 @@ export function SearchPageClient({
       ),
     enabled: consultaEnviada.length >= 2,
   });
+  const popularesQuery = useQuery({
+    queryKey: ["catalogo", "populares"],
+    queryFn: ({ signal }) => api.catalogo.populares(8, { signal }),
+  });
   const consultaActual = query.trim();
+  const buscando = consultaActual.length >= 2;
   const productos = useMemo(
     () =>
-      consultaActual === consultaEnviada && consultaActual.length >= 2
-        ? (productosQuery.data?.items ?? [])
-        : [],
-    [consultaActual, consultaEnviada, productosQuery.data],
+      consultaActual === consultaEnviada && buscando ? (productosQuery.data?.items ?? []) : [],
+    [consultaActual, consultaEnviada, buscando, productosQuery.data],
   );
   const aproximada = productos.length > 0 && (productosQuery.data?.aproximada ?? false);
   useEffect(() => {
     const timer = window.setTimeout(() => setConsultaEnviada(consultaActual), 250);
     return () => window.clearTimeout(timer);
   }, [consultaActual]);
+
+  // La lista de la izquierda: lo que coincide con lo escrito o, sin nada escrito, lo más buscado
+  const lista = buscando ? productos : (popularesQuery.data ?? []);
+  const cargandoLista = buscando
+    ? productosQuery.isFetching || consultaActual !== consultaEnviada
+    : popularesQuery.isLoading;
+  // Nunca queda vacía la derecha: si no se eligió ninguno, el primero de la lista
+  const productoSeleccionado =
+    lista.find((producto) => producto.id === productoId) ?? lista[0] ?? null;
+  const productoIdSeleccionado = productoSeleccionado?.id ?? null;
+
   const provinciasQuery = useQuery({
     queryKey: ["territorio", "provincias"],
     queryFn: ({ signal }) => api.territorio.provincias({ signal }),
@@ -78,14 +100,12 @@ export function SearchPageClient({
     ? municipioElegidoId
     : null;
   const municipio = municipios.find((item) => item.id === municipioId);
-  const productoIdSeleccionado = productos.some((producto) => producto.id === productoId)
-    ? productoId
-    : // Un nombre solo parecido puede ser otro medicamento: lo elige la persona
-      !aproximada && initialQuery?.trim() && consultaActual === consultaInicial
-      ? (productos[0]?.id ?? null)
-      : null;
-  const productoSeleccionado = productos.find((producto) => producto.id === productoIdSeleccionado);
 
+  const fichaQuery = useQuery({
+    queryKey: ["catalogo", "producto", productoIdSeleccionado],
+    queryFn: ({ signal }) => api.catalogo.obtenerProducto(productoIdSeleccionado!, { signal }),
+    enabled: productoIdSeleccionado !== null,
+  });
   const disponibilidadQuery = useQuery({
     queryKey: [
       "catalogo",
@@ -96,6 +116,7 @@ export function SearchPageClient({
       ubicacion?.latitud,
       ubicacion?.longitud,
       soloStockVerificado,
+      soloConExistencia,
       abiertaAhora,
       tipoPropiedad,
     ],
@@ -109,6 +130,7 @@ export function SearchPageClient({
           pagina: paginaDisponibilidad,
           tamanoPagina: TAMANO_PAGINA,
           soloStockVerificado: soloStockVerificado || undefined,
+          soloConExistencia: soloConExistencia || undefined,
           abiertaAhora: abiertaAhora || undefined,
           tipoPropiedad: tipoPropiedad ?? undefined,
         },
@@ -132,8 +154,16 @@ export function SearchPageClient({
   const buscar = () => {
     setPaginaDisponibilidad(1);
     setConsultaEnviada(consultaActual);
-    if (consultaActual === consultaEnviada && consultaActual.length >= 2)
-      void productosQuery.refetch();
+    if (consultaActual === consultaEnviada && buscando) void productosQuery.refetch();
+  };
+
+  const elegir = (producto: ProductoResumenDto) => {
+    setProductoId(producto.id);
+    setPaginaDisponibilidad(1);
+    setFarmaciaSeleccionadaId(null);
+    // En el móvil el detalle queda debajo de la lista: se lleva a la persona hasta él
+    if (window.matchMedia("(max-width: 1023px)").matches)
+      document.getElementById("medicamento-elegido")?.scrollIntoView({ behavior: "smooth" });
   };
 
   const usarUbicacion = () => {
@@ -161,18 +191,20 @@ export function SearchPageClient({
 
   const disponibilidad = disponibilidadQuery.data;
   const farmacias = disponibilidad?.items ?? [];
+  // Ninguna marcada al principio: el mapa enseña todas; al señalar una en la lista, va hacia ella
   const farmaciaSeleccionada = farmacias.some(
     (farmacia) => farmacia.farmaciaId === farmaciaSeleccionadaId,
   )
     ? farmaciaSeleccionadaId
-    : (farmacias[0]?.farmaciaId ?? null);
+    : null;
+  const pagina = (n: number) => setPaginaDisponibilidad(n);
 
   return (
     <main className="w-full bg-surface">
       <SearchHero
         query={query}
         onSearch={buscar}
-        searching={productosQuery.isFetching || consultaActual !== consultaEnviada}
+        searching={buscando && (productosQuery.isFetching || consultaActual !== consultaEnviada)}
         searchFailed={productosQuery.isError && consultaActual === consultaEnviada}
         productsLoading={productosQuery.isFetching || consultaActual !== consultaEnviada}
         products={productos}
@@ -186,9 +218,9 @@ export function SearchPageClient({
         onSelectProduct={(id) => {
           setProductoId(id);
           setPaginaDisponibilidad(1);
+          setFarmaciaSeleccionadaId(null);
         }}
-        selectedProduct={productoSeleccionado}
-        pharmacyCount={disponibilidad?.total ?? 0}
+        selectedProduct={buscando ? (productoSeleccionado ?? undefined) : undefined}
         locating={localizando}
         hasLocation={ubicacion !== null}
         locationError={errorUbicacion}
@@ -200,81 +232,128 @@ export function SearchPageClient({
           setPaginaDisponibilidad(1);
         }}
       />
-      <SearchFilterBar
-        municipality={municipio?.nombre ?? "Todos los municipios"}
-        soloStockVerificado={soloStockVerificado}
-        abiertaAhora={abiertaAhora}
-        tipoPropiedad={tipoPropiedad}
-        vista={vista}
-        onToggleStockVerificado={() => {
-          setSoloStockVerificado((activo) => !activo);
-          setPaginaDisponibilidad(1);
-        }}
-        onToggleAbiertaAhora={() => {
-          setAbiertaAhora((activo) => !activo);
-          setPaginaDisponibilidad(1);
-        }}
-        onTipoPropiedadChange={(tipo) => {
-          setTipoPropiedad(tipo);
-          setPaginaDisponibilidad(1);
-        }}
-        onVistaChange={setVista}
-        onClearFilters={() => {
-          setMunicipioElegidoId(null);
-          setSoloStockVerificado(false);
-          setAbiertaAhora(false);
-          setTipoPropiedad(null);
-          setPaginaDisponibilidad(1);
-        }}
-      />
-      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-start gap-8 px-margin-mobile py-8 md:px-margin lg:grid-cols-12 lg:px-margin-desktop">
-        {alternativas?.agotado && productoSeleccionado && (
-          <div className="lg:col-span-12">
-            <StockoutAlternatives
-              producto={productoSeleccionado.nombre}
-              ambito={municipio ? `en ${municipio.nombre}` : "en ninguna farmacia"}
-              alternativas={alternativas}
-            />
-          </div>
-        )}
-        <PharmacyResults
-          items={farmacias}
-          unit={productoSeleccionado?.unidadInventario}
-          productName={productoSeleccionado?.nombre ?? ""}
-          page={paginaDisponibilidad}
-          pageSize={TAMANO_PAGINA}
-          total={disponibilidad?.total ?? 0}
-          totalPages={disponibilidad?.totalPaginas ?? 0}
-          loading={disponibilidadQuery.isLoading}
-          failed={disponibilidadQuery.isError}
-          onRetry={() => void disponibilidadQuery.refetch()}
-          onPageChange={setPaginaDisponibilidad}
-          selectedPharmacyId={farmaciaSeleccionada}
-          className={
-            vista === "mapa" ? "hidden" : vista === "dividida" ? "lg:col-span-7" : "lg:col-span-8"
-          }
-        />
-        <SearchSidebar
-          pharmacies={farmacias}
-          selectedPharmacyId={farmaciaSeleccionada}
-          onSelectPharmacy={setFarmaciaSeleccionadaId}
-          alternatives={alternativas}
-          alternativesLoading={alternativasQuery.isLoading}
-          showAlternatives={!alternativas?.agotado}
-          userLocation={ubicacion}
-          showMap={vista !== "lista"}
-          page={paginaDisponibilidad}
-          totalPages={disponibilidad?.totalPaginas ?? 0}
-          onPageChange={setPaginaDisponibilidad}
-          showMapPagination={vista === "mapa"}
-          className={
-            vista === "dividida"
-              ? "lg:sticky lg:top-24 lg:col-span-5"
-              : vista === "mapa"
-                ? "lg:col-span-12"
-                : "lg:col-span-4"
-          }
-        />
+
+      <div className="mx-auto grid w-full max-w-360 grid-cols-1 items-start gap-space-lg px-margin-mobile py-space-lg md:px-margin lg:grid-cols-12 lg:px-margin-desktop">
+        <div className="lg:sticky lg:top-24 lg:col-span-4 xl:col-span-3">
+          <ProductList
+            titulo={buscando ? `Coinciden con «${consultaActual}»` : "Lo más buscado"}
+            productos={lista}
+            cargando={cargandoLista}
+            vacio={
+              buscando
+                ? "No encontramos ese medicamento. Revisa cómo se escribe o busca por su principio activo."
+                : "Escribe arriba el nombre de un medicamento."
+            }
+            seleccionadoId={productoIdSeleccionado}
+            onElegir={elegir}
+          />
+        </div>
+
+        <div
+          id="medicamento-elegido"
+          className="flex scroll-mt-24 flex-col gap-space-lg lg:col-span-8 xl:col-span-9"
+        >
+          {!productoSeleccionado ? (
+            <section className="rounded-2xl bg-surface-container-lowest p-space-xl text-center shadow-card">
+              <p className="font-headline-sm text-headline-sm text-primary">
+                {cargandoLista ? "Buscando…" : "Elige un medicamento de la lista"}
+              </p>
+              <p className="mt-1 font-body-md text-body-md text-on-surface-variant">
+                Aquí verás qué es, si necesita receta y en qué farmacias hay.
+              </p>
+            </section>
+          ) : (
+            <>
+              <section
+                aria-label="Medicamento elegido"
+                className="flex flex-col gap-space-md rounded-2xl bg-surface-container-lowest p-space-lg shadow-card"
+              >
+                <SelectedProduct
+                  producto={productoSeleccionado}
+                  paraQueSirve={fichaQuery.data?.guia?.paraQueSirve ?? null}
+                  cargandoGuia={fichaQuery.isLoading}
+                />
+                <div className="border-t border-outline-variant/40 pt-space-md">
+                  <SearchFilterBar
+                    soloConExistencia={soloConExistencia}
+                    soloStockVerificado={soloStockVerificado}
+                    abiertaAhora={abiertaAhora}
+                    tipoPropiedad={tipoPropiedad}
+                    onToggleConExistencia={() => {
+                      setSoloConExistencia((activo) => !activo);
+                      pagina(1);
+                    }}
+                    onToggleStockVerificado={() => {
+                      setSoloStockVerificado((activo) => !activo);
+                      pagina(1);
+                    }}
+                    onToggleAbiertaAhora={() => {
+                      setAbiertaAhora((activo) => !activo);
+                      pagina(1);
+                    }}
+                    onTipoPropiedadChange={(tipo) => {
+                      setTipoPropiedad(tipo);
+                      pagina(1);
+                    }}
+                    onClearFilters={() => {
+                      setSoloConExistencia(true);
+                      setSoloStockVerificado(false);
+                      setAbiertaAhora(false);
+                      setTipoPropiedad(null);
+                      pagina(1);
+                    }}
+                  />
+                </div>
+              </section>
+
+              {alternativas?.agotado && (
+                <StockoutAlternatives
+                  producto={productoSeleccionado.nombre}
+                  ambito={municipio ? `en ${municipio.nombre}` : "en ninguna farmacia"}
+                  alternativas={alternativas}
+                />
+              )}
+
+              <div className="grid grid-cols-1 items-start gap-space-lg xl:grid-cols-12">
+                <PharmacyResults
+                  items={farmacias}
+                  unit={productoSeleccionado.unidadInventario}
+                  productName={productoSeleccionado.nombre}
+                  soloConExistencia={soloConExistencia}
+                  onMostrarTodas={() => {
+                    setSoloConExistencia(false);
+                    pagina(1);
+                  }}
+                  page={paginaDisponibilidad}
+                  total={disponibilidad?.total ?? 0}
+                  totalPages={disponibilidad?.totalPaginas ?? 0}
+                  loading={disponibilidadQuery.isLoading}
+                  failed={disponibilidadQuery.isError}
+                  onRetry={() => void disponibilidadQuery.refetch()}
+                  onPageChange={pagina}
+                  selectedPharmacyId={farmaciaSeleccionada}
+                  onSelectPharmacy={setFarmaciaSeleccionadaId}
+                  className="xl:col-span-7"
+                />
+                <div className="xl:sticky xl:top-24 xl:col-span-5">
+                  <SearchMap
+                    pharmacies={farmacias}
+                    selectedPharmacyId={farmaciaSeleccionada}
+                    onSelectPharmacy={setFarmaciaSeleccionadaId}
+                    userLocation={ubicacion}
+                  />
+                </div>
+              </div>
+
+              {!alternativas?.agotado && (alternativas?.items.length ?? 0) > 0 && (
+                <AlternativesPanel
+                  alternatives={alternativas}
+                  loading={alternativasQuery.isLoading}
+                />
+              )}
+            </>
+          )}
+        </div>
       </div>
     </main>
   );
