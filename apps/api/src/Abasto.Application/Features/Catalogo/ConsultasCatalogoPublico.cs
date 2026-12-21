@@ -416,7 +416,8 @@ public sealed record BuscarDisponibilidadQuery(
     bool AbiertaAhora,
     TipoPropiedadFarmacia? TipoPropiedad,
     int Pagina,
-    int TamanoPagina) : IRequest<PaginaDto<DisponibilidadFarmaciaDto>>;
+    int TamanoPagina,
+    bool SoloConExistencia = false) : IRequest<PaginaDto<DisponibilidadFarmaciaDto>>;
 
 public sealed class BuscarDisponibilidadQueryValidator : AbstractValidator<BuscarDisponibilidadQuery>
 {
@@ -440,8 +441,9 @@ public sealed class BuscarDisponibilidadHandler(IAbastoDbContext db, TimeProvide
     public async Task<PaginaDto<DisponibilidadFarmaciaDto>> Handle(
         BuscarDisponibilidadQuery q, CancellationToken ct)
     {
-        if (!await db.Productos.AnyAsync(p => p.Id == q.ProductoId && p.Activo, ct))
-            throw new NoEncontradoException("El producto solicitado no existe.");
+        var nombre = await db.Productos.Where(p => p.Id == q.ProductoId && p.Activo)
+            .Select(p => p.Nombre).SingleOrDefaultAsync(ct)
+            ?? throw new NoEncontradoException("El producto solicitado no existe.");
 
         var farmacias = db.Farmacias.AsNoTracking().Where(f => f.Estado == EstadoUnidad.Activa);
         if (q.MunicipioId is { } municipioId)
@@ -483,6 +485,9 @@ public sealed class BuscarDisponibilidadHandler(IAbastoDbContext db, TimeProvide
                     .Where(l => l.InventarioId == inventario.Id && l.FechaVencimiento < hoy)
                     .Sum(l => l.Cantidad),
             };
+        if (q.SoloConExistencia)
+            disponibilidad = disponibilidad.Where(x => x.Inventario != null && x.Inventario.Cantidad > x.Vencida);
+
         if (q.SoloStockVerificado)
         {
             var verificadaDesde = ahora.AddHours(-umbrales.HorasVerificada);
@@ -535,6 +540,14 @@ public sealed class BuscarDisponibilidadHandler(IAbastoDbContext db, TimeProvide
                     x.Inventario.UltimaActualizacionEn, ahora, umbrales.HorasVerificada, umbrales.HorasDesactualizada),
             AFechaUtc(x.Inventario?.UltimaActualizacionEn)))
             .ToList();
+
+        // Cada consulta nueva, no cada página, cuenta para saber qué es lo más buscado
+        if (q.Pagina == 1)
+        {
+            db.Registrar(q.ProductoId, nombre, q.MunicipioId, total,
+                !items.Any(i => i.EstadoDisponibilidad is EstadoDisponibilidad.Disponible or EstadoDisponibilidad.BajoStock));
+            await db.SaveChangesAsync(ct);
+        }
 
         return BuscarProductosHandler.Paginar(items, total, q.Pagina, q.TamanoPagina);
     }

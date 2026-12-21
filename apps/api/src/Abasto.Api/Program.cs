@@ -4,6 +4,7 @@ using Abasto.Api.Controllers;
 using Abasto.Api.Services;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Abasto.Application;
 using Abasto.Infrastructure;
 using Abasto.Infrastructure.Identity;
@@ -110,6 +111,20 @@ app.MapControllers();
 
 using (var scope = app.Services.CreateScope())
 {
+    // No se aplican solas: avisar evita errores confusos cuando falta una
+    try
+    {
+        var pendientes = (await scope.ServiceProvider.GetRequiredService<AbastoDbContext>()
+            .Database.GetPendingMigrationsAsync()).ToList();
+        if (pendientes.Count > 0)
+            app.Logger.LogWarning(
+                "La base de datos no tiene aplicadas {Cantidad} migraciones ({Migraciones}). Detén la API y ejecuta: " +
+                "dotnet ef database update -p apps/api/src/Abasto.Infrastructure -s apps/api/src/Abasto.Api",
+                pendientes.Count, string.Join(", ", pendientes));
+    }
+    catch (Exception ex) { app.Logger.LogWarning(ex, "No se pudo comprobar si faltan migraciones."); }
+
+
     try { await scope.ServiceProvider.GetRequiredService<AdminSeeder>().EjecutarAsync(); }
     catch (Exception ex) { app.Logger.LogWarning(ex, "No se pudo crear el administrador inicial."); }
 }
