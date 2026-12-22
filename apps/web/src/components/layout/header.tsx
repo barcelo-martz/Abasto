@@ -13,6 +13,7 @@ export function Header() {
   const sesion = useSesion();
   const enlaces = [
     { href: RUTAS.buscar, label: "Medicamentos" },
+    { href: RUTAS.lista, label: "Mi lista" },
     { href: RUTAS.farmacias, label: "Farmacias" },
     { href: RUTAS.guia, label: "Guía de medicamentos" },
     { href: RUTAS.receta, label: "Leer receta" },

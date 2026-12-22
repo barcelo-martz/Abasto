@@ -1,4 +1,4 @@
-import type { NivelConfianza, UnidadInventario } from "@abasto/contracts";
+import { esApiError, type NivelConfianza, type UnidadInventario } from "@abasto/contracts";
 
 const UNIDADES: Record<UnidadInventario, [string, string]> = {
   UNIDAD: ["unidad", "unidades"],
@@ -44,3 +44,12 @@ export const CONFIANZA: Record<NivelConfianza, { texto: string; icono: string }>
   ESTIMADA: { texto: "Dato de hace unos días", icono: "schedule" },
   DESACTUALIZADA: { texto: "Dato antiguo: llama antes de ir", icono: "history" },
 };
+
+/** El mensaje de un error de la API, o uno genérico si no hay conexión. */
+export function mensajeDeErrorWeb(error: unknown) {
+  if (esApiError(error)) {
+    const porCampo = Object.values(error.erroresPorCampo).flat().join(" ");
+    return porCampo || error.message;
+  }
+  return "Comprueba tu conexión e inténtalo de nuevo.";
+}

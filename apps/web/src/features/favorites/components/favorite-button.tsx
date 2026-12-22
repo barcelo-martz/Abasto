@@ -1,18 +1,7 @@
 "use client";
 
-import { RUTAS } from "@/config/routes";
-import {
-  Button,
-  Icon,
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalDescription,
-  ModalFooter,
-  ModalHeader,
-  ModalTitle,
-} from "@abasto/ui";
-import Link from "next/link";
+import { LoginPrompt } from "@/components/auth/login-prompt";
+import { Icon } from "@abasto/ui";
 import { useState } from "react";
 import { useFavoritos, type TipoFavorito } from "../use-favoritos";
 
@@ -32,7 +21,7 @@ export function FavoriteButton({
   /** Sobre fondo oscuro. */
   claro?: boolean;
 }) {
-  const { haySesion, esCiudadano, esFavorito, alternar, iniciarSesion } = useFavoritos();
+  const { haySesion, esCiudadano, esFavorito, alternar } = useFavoritos();
   const [avisar, setAvisar] = useState(false);
   if (haySesion && !esCiudadano) return null;
 
@@ -60,44 +49,17 @@ export function FavoriteButton({
         />
         {guardado ? "Guardado" : "Guardar"}
       </button>
-
-      <Modal open={avisar} onOpenChange={setAvisar}>
-        <ModalContent>
-          <ModalHeader icon="favorite">
-            <ModalTitle>Inicia sesión para guardar favoritos</ModalTitle>
-            <ModalDescription>
-              Los favoritos se guardan en tu cuenta para que los encuentres desde cualquier
-              dispositivo.
-            </ModalDescription>
-          </ModalHeader>
-          <ModalBody>
-            <ul className="flex flex-col gap-space-xs font-body-md text-body-md text-on-surface">
-              <li className="flex items-start gap-space-xs">
-                <Icon name="check_circle" size={20} className="mt-0.5 shrink-0 text-secondary" />
-                Ves al momento en cuántas farmacias hay lo que guardaste.
-              </li>
-              <li className="flex items-start gap-space-xs">
-                <Icon name="check_circle" size={20} className="mt-0.5 shrink-0 text-secondary" />
-                Tienes a mano tus farmacias de siempre, con su teléfono y cómo llegar.
-              </li>
-            </ul>
-            <p className="mt-space-sm font-body-sm text-body-sm text-on-surface-variant">
-              Crear una cuenta es gratis. Puedes seguir buscando sin ella.
-            </p>
-          </ModalBody>
-          <ModalFooter>
-            <Button variant="ghost" onClick={() => setAvisar(false)}>
-              Ahora no
-            </Button>
-            <Button asChild variant="tonal">
-              <Link href={RUTAS.registro}>Crear cuenta</Link>
-            </Button>
-            <Button asChild leadingIcon="login">
-              <Link href={iniciarSesion()}>Iniciar sesión</Link>
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+      <LoginPrompt
+        open={avisar}
+        onOpenChange={setAvisar}
+        icono="favorite"
+        titulo="Inicia sesión para guardar favoritos"
+        descripcion="Los favoritos se guardan en tu cuenta para que los encuentres desde cualquier dispositivo."
+        ventajas={[
+          "Ves al momento en cuántas farmacias hay lo que guardaste.",
+          "Tienes a mano tus farmacias de siempre, con su teléfono y cómo llegar.",
+        ]}
+      />
     </>
   );
 }

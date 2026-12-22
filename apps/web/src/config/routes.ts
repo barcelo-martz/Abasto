@@ -1,6 +1,7 @@
 export const RUTAS = {
   inicio: "/",
   buscar: "/buscar",
+  lista: "/lista",
   farmacia: (id: string) => `/farmacias/${id}`,
   guia: "/guia",
   guiaDetalle: (id: string) => `/guia/${id}`,
