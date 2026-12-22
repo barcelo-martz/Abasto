@@ -88,6 +88,38 @@ public class CiudadanosController(ISender mediador) : ControllerBase
     public Task<IActionResult> QuitarFarmacia(Guid id, CancellationToken ct) =>
         Cambiar(TipoFavorito.Farmacia, id, false, ct);
 
+    /// <summary>Las listas de medicamentos que guardó el ciudadano.</summary>
+    [HttpGet("api/account/lists")]
+    [Authorize(Policy = Politicas.Ciudadano)]
+    [ProducesResponseType<IReadOnlyList<ListaGuardadaDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Listas(CancellationToken ct) =>
+        Ok(await mediador.Send(new ListarListasQuery(), ct));
+
+    [HttpPost("api/account/lists")]
+    [Authorize(Policy = Politicas.Ciudadano)]
+    [ProducesResponseType<ListaGuardadaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CrearLista([FromBody] GuardarListaRequest s, CancellationToken ct) =>
+        Ok(await mediador.Send(new GuardarListaCommand(null, s), ct));
+
+    [HttpPut("api/account/lists/{id:guid}")]
+    [Authorize(Policy = Politicas.Ciudadano)]
+    [ProducesResponseType<ListaGuardadaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ActualizarLista(Guid id, [FromBody] GuardarListaRequest s, CancellationToken ct) =>
+        Ok(await mediador.Send(new GuardarListaCommand(id, s), ct));
+
+    [HttpDelete("api/account/lists/{id:guid}")]
+    [Authorize(Policy = Politicas.Ciudadano)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> BorrarLista(Guid id, CancellationToken ct)
+    {
+        await mediador.Send(new BorrarListaCommand(id), ct);
+        return NoContent();
+    }
+
     private async Task<IActionResult> Cambiar(TipoFavorito tipo, Guid id, bool guardar, CancellationToken ct)
     {
         await mediador.Send(new CambiarFavoritoCommand(tipo, id, guardar), ct);

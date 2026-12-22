@@ -57,6 +57,17 @@ public sealed class CatalogoPublicoController(ISender mediador) : ControllerBase
     public async Task<ActionResult<ProductoDetalleDto>> ObtenerProducto(Guid productoId, CancellationToken ct) =>
         Ok(await mediador.Send(new ObtenerProductoQuery(productoId), ct));
 
+    /// <summary>Qué farmacias tienen más medicamentos de una lista.</summary>
+    [HttpPost("list-availability")]
+    [AllowAnonymous]
+    [EndpointSummary("Consultar la disponibilidad de una lista")]
+    [EndpointDescription("Ordena las farmacias en servicio según cuántos medicamentos de la lista tienen, o por cercanía si se da la ubicación.")]
+    [ProducesResponseType<CoberturaListaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<CoberturaListaDto>> CoberturaLista(
+        [FromBody] CoberturaListaRequest s, CancellationToken ct) =>
+        Ok(await mediador.Send(new CoberturaListaQuery(s), ct));
+
     /// <summary>Los medicamentos más consultados últimamente, para empezar la búsqueda.</summary>
     [HttpGet("products/popular")]
     [AllowAnonymous]
