@@ -26,6 +26,7 @@ import { useMemo, useState } from "react";
 import { coincide, conUnidad, conVencidos, dinero, nombreDe, porVencer, resumir } from "../stock";
 import type { Registrado } from "@/features/sync/synchronizer";
 import { useEnLinea } from "@/features/sync/use-sync";
+import { descargarInventario } from "../stock-file";
 import { useInventory } from "../use-inventory";
 import { AddProductDialog } from "./add-product-dialog";
 import { InventoryRow } from "./inventory-row";
@@ -34,7 +35,6 @@ import { MovementDialog } from "./movement-dialog";
 
 const TODOS = "todos";
 const POR_PAGINA = 10;
-const PROXIMAMENTE = "Disponible próximamente";
 const SIN_RENGLONES: RenglonInventarioDto[] = [];
 
 type FiltroEstado = typeof TODOS | EstadoDisponibilidad | "por-vencer" | "vencidos";
@@ -127,16 +127,21 @@ export function InventoryPage() {
         }
         actions={
           <>
-            {!esAlmacen && (
-              <>
-                <Button variant="tonal" leadingIcon="download" disabled title={PROXIMAMENTE}>
-                  Exportar
-                </Button>
-                <Button variant="tonal" leadingIcon="upload_file" disabled title={PROXIMAMENTE}>
-                  Importar ENSA
-                </Button>
-              </>
-            )}
+            <Button
+              variant="tonal"
+              leadingIcon="download"
+              disabled={!renglones}
+              title="Descarga el inventario en CSV; sirve de plantilla para cargarlo"
+              onClick={() => renglones && descargarInventario(renglones)}
+            >
+              Exportar
+            </Button>
+            <Button variant="tonal" asChild>
+              <Link href={rutas.carga}>
+                <Icon name="upload_file" size={18} />
+                Cargar desde archivo
+              </Link>
+            </Button>
             <Button
               variant="tonal"
               leadingIcon="add"
