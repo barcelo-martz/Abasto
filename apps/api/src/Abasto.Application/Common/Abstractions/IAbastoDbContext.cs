@@ -23,6 +23,7 @@ public interface IAbastoDbContext
     DbSet<Inventario> Inventarios { get; }
     DbSet<LoteInventario> LotesInventario { get; }
     DbSet<MovimientoInventario> MovimientosInventario { get; }
+    DbSet<ImportacionInventario> ImportacionesInventario { get; }
     DbSet<Distribucion> Distribuciones { get; }
     DbSet<DistribucionDetalle> DistribucionesDetalle { get; }
     DbSet<OperacionSync> OperacionesSync { get; }
