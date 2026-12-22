@@ -34,5 +34,7 @@ public interface IAbastoDbContext
     DbSet<MensajeContacto> MensajesContacto { get; }
     DbSet<BusquedaRegistro> BusquedasRegistro { get; }
     DbSet<Favorito> Favoritos { get; }
+    DbSet<ListaMedicamentos> ListasMedicamentos { get; }
+    DbSet<ListaMedicamentosItem> ListasMedicamentosItems { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
