@@ -66,4 +66,23 @@ public class ExistenciasAlmacenController(ISender mediador) : ControllerBase
         Guid almacenId, Guid inventarioId, [FromBody] ActualizarUbicacionRequest s, CancellationToken ct) =>
         Ok(await mediador.Send(new ActualizarUbicacionCommand(
             Unidad.Almacen(almacenId), inventarioId, s.Ubicacion), ct));
+    /// <summary>Últimas cargas de existencias desde archivo, con sus filas rechazadas.</summary>
+    [HttpGet("imports")]
+    [ProducesResponseType<IReadOnlyList<ImportacionDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Importaciones(Guid almacenId, CancellationToken ct) =>
+        Ok(await mediador.Send(new ListarImportacionesQuery(Unidad.Almacen(almacenId)), ct));
+
+    /// <summary>
+    /// Carga existencias desde un CSV o un libro de Excel. Con aplicar=false solo revisa el archivo y
+    /// devuelve lo que cambiaría; con aplicar=true aplica las filas válidas.
+    /// </summary>
+    [HttpPost("imports")]
+    [Authorize(Policy = Politicas.PersonalAlmacen)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(ArchivoImportacion.TamanoMaximo + 64 * 1024)]
+    [ProducesResponseType<ResultadoImportacionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> Importar(
+        Guid almacenId, IFormFile? archivo, CancellationToken ct, [FromQuery] bool aplicar = false) =>
+        ArchivoImportacion.Procesar(this, mediador, Unidad.Almacen(almacenId), archivo, aplicar, ct);
 }
