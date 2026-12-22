@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   EstadoDisponibilidad,
+  EstadoImportacion,
+  FormatoArchivo,
   FormaFarmaceutica,
   NivelConfianza,
   TipoMovimiento,
@@ -80,3 +82,52 @@ export const dispensacionDiaDtoSchema = z.object({
 export type DispensacionDiaDto = z.infer<typeof dispensacionDiaDtoSchema>;
 
 export const dispensacionSemanalSchema = z.array(dispensacionDiaDtoSchema);
+
+/** Un lote que la carga lleva a otra cantidad. `anterior` es cero si el lote es nuevo. */
+export const cambioImportacionDtoSchema = z.object({
+  fila: z.number().int(),
+  codigo: z.string(),
+  nombre: z.string(),
+  lote: z.string(),
+  anterior: z.number(),
+  nueva: z.number(),
+  loteNuevo: z.boolean(),
+  productoNuevo: z.boolean(),
+});
+export type CambioImportacionDto = z.infer<typeof cambioImportacionDtoSchema>;
+
+export const filaRechazadaDtoSchema = z.object({
+  fila: z.number().int(),
+  codigo: z.string().nullable(),
+  lote: z.string().nullable(),
+  causa: z.string(),
+});
+export type FilaRechazadaDto = z.infer<typeof filaRechazadaDtoSchema>;
+
+/** Resultado de revisar o aplicar un archivo. En la vista previa `importacionId` es nulo. */
+export const resultadoImportacionDtoSchema = z.object({
+  importacionId: id.nullable(),
+  aplicada: z.boolean(),
+  totalFilas: z.number().int(),
+  filasValidas: z.number().int(),
+  sinCambios: z.number().int(),
+  cambios: z.array(cambioImportacionDtoSchema),
+  rechazadas: z.array(filaRechazadaDtoSchema),
+});
+export type ResultadoImportacionDto = z.infer<typeof resultadoImportacionDtoSchema>;
+
+export const importacionDtoSchema = z.object({
+  id,
+  nombreArchivo: z.string(),
+  formato: z.enum(FormatoArchivo),
+  estado: z.enum(EstadoImportacion),
+  usuario: z.string(),
+  creadaEn: fechaIso,
+  totalFilas: z.number().int(),
+  filasValidas: z.number().int(),
+  filasConError: z.number().int(),
+  rechazadas: z.array(filaRechazadaDtoSchema),
+});
+export type ImportacionDto = z.infer<typeof importacionDtoSchema>;
+
+export const importacionesSchema = z.array(importacionDtoSchema);

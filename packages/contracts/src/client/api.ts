@@ -6,6 +6,8 @@ import {
   farmaciasVisiblesSchema,
   farmaciaDetalleDtoSchema,
   inventarioSchema,
+  importacionesSchema,
+  resultadoImportacionDtoSchema,
   almacenAdminDtoSchema,
   almacenesAdminSchema,
   farmaciaAdminDtoSchema,
@@ -50,6 +52,8 @@ import {
   type DashboardAdmin,
   type AuthRespuesta,
   type DispensacionDiaDto,
+  type ImportacionDto,
+  type ResultadoImportacionDto,
   type DistribucionDto,
   type FarmaciaVisibleDto,
   type FarmaciaDetalleDto,
@@ -428,6 +432,31 @@ export function crearApi(http: ClienteHttp) {
           { ubicacion },
           { ...o, esquema: renglonInventarioDtoSchema },
         ),
+      /**
+       * Carga existencias desde un .csv o .xlsx. Con `aplicar: false` solo revisa el archivo y
+       * devuelve lo que cambiaría; con `true` aplica las filas válidas.
+       */
+      importar: (
+        unidad: UnidadGestion,
+        archivo: Blob,
+        nombreArchivo: string,
+        aplicar: boolean,
+        o?: OpcionesBasicas,
+      ) => {
+        const datos = new FormData();
+        datos.append("archivo", archivo, nombreArchivo);
+        return http.post<ResultadoImportacionDto>(
+          `${rutaInventario(unidad)}/imports${construirQuery({ aplicar })}`,
+          datos,
+          { ...o, esquema: resultadoImportacionDtoSchema },
+        );
+      },
+      /** Últimas cargas desde archivo, con sus filas rechazadas. */
+      importaciones: (unidad: UnidadGestion, o?: OpcionesBasicas) =>
+        http.get<ImportacionDto[]>(`${rutaInventario(unidad)}/imports`, {
+          ...o,
+          esquema: importacionesSchema,
+        }),
     },
     supervision: {
       /** Existencias de las farmacias del municipio del supervisor de la sesión. */
