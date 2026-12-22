@@ -28,6 +28,7 @@ const rutasDeGestion = (area: string, distribuciones: string) => ({
   inicio: area,
   inventario: `${area}/inventario`,
   conteo: `${area}/inventario/actualizar`,
+  carga: `${area}/inventario/cargar`,
   movimientos: `${area}/movimientos`,
   movimientosDe: (inventarioId: string) => `${area}/movimientos?producto=${inventarioId}`,
   distribuciones: `${area}/${distribuciones}`,
