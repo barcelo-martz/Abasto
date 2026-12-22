@@ -45,3 +45,18 @@ export interface ActualizarPerfilRequest {
   provinciaId: string;
   municipioId: string;
 }
+
+export interface CoberturaListaRequest {
+  /** De 1 a 15 medicamentos. */
+  productoIds: string[];
+  municipioId?: string | null;
+  latitud?: number | null;
+  longitud?: number | null;
+  /** Primero las que tienen más de la lista, o las más cercanas (pide la ubicación). */
+  orden?: "COBERTURA" | "DISTANCIA";
+}
+
+export interface GuardarListaRequest {
+  nombre: string;
+  productoIds: string[];
+}

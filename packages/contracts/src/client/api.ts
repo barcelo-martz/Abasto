@@ -27,6 +27,9 @@ import {
   registroRespuestaSchema,
   sesionActualDtoSchema,
   alertasSchema,
+  coberturaListaDtoSchema,
+  listaGuardadaDtoSchema,
+  listasGuardadasSchema,
   favoritosDtoSchema,
   productosResumenSchema,
   paginaCiudadanosSchema,
@@ -66,6 +69,8 @@ import {
   type RegistroRespuesta,
   type SesionActualDto,
   type AlertaDto,
+  type CoberturaListaDto,
+  type ListaGuardadaDto,
   type FavoritosDto,
   type ProductoResumenDto,
   type CiudadanoAdminDto,
@@ -91,6 +96,8 @@ import type {
   AjustarLimitesRequest,
   MarcarAlertasVistasRequest,
   ActualizarPerfilRequest,
+  CoberturaListaRequest,
+  GuardarListaRequest,
   CambiarEstadoCiudadanoRequest,
   GuardarParametrosRequest,
   CambiarEstadoMensajeRequest,
@@ -162,6 +169,12 @@ export function crearApi(http: ClienteHttp) {
           esquema: paginaFarmaciasSchema,
         });
       },
+      /** Qué farmacias tienen más medicamentos de una lista. */
+      coberturaLista: (datos: CoberturaListaRequest, o?: OpcionesBasicas) =>
+        http.post<CoberturaListaDto>("/api/catalog/list-availability", datos, {
+          ...o,
+          esquema: coberturaListaDtoSchema,
+        }),
       /** Lo más consultado últimamente, para empezar la búsqueda. */
       populares: (limite = 8, o?: OpcionesBasicas) =>
         http.get<ProductoResumenDto[]>(
@@ -246,6 +259,25 @@ export function crearApi(http: ClienteHttp) {
         ),
     },
     cuenta: {
+      /** Listas de medicamentos guardadas, la última que cambió primero. */
+      listas: (o?: OpcionesBasicas) =>
+        http.get<ListaGuardadaDto[]>("/api/account/lists", {
+          ...o,
+          esquema: listasGuardadasSchema,
+        }),
+      /** Crea una lista o, con id, la reemplaza entera. */
+      guardarLista: (id: string | null, datos: GuardarListaRequest, o?: OpcionesBasicas) =>
+        id
+          ? http.put<ListaGuardadaDto>(`/api/account/lists/${encodeURIComponent(id)}`, datos, {
+              ...o,
+              esquema: listaGuardadaDtoSchema,
+            })
+          : http.post<ListaGuardadaDto>("/api/account/lists", datos, {
+              ...o,
+              esquema: listaGuardadaDtoSchema,
+            }),
+      borrarLista: (id: string, o?: OpcionesBasicas) =>
+        http.delete<void>(`/api/account/lists/${encodeURIComponent(id)}`, o),
       /** Medicamentos y farmacias que guardó el ciudadano. */
       favoritos: (o?: OpcionesBasicas) =>
         http.get<FavoritosDto>("/api/account/favorites", { ...o, esquema: favoritosDtoSchema }),
