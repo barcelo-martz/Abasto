@@ -14,3 +14,4 @@ export * from "./contacto";
 export * from "./parametros";
 export * from "./cuentas";
 export * from "./favoritos";
+export * from "./listas";

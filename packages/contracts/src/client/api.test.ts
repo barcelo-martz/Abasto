@@ -769,3 +769,47 @@ describe("API de cuenta y ciudadanos", () => {
     expect(bloqueado.estado).toBe("BLOQUEADO");
   });
 });
+
+describe("API de listas", () => {
+  it("consulta la cobertura de una lista y guarda la lista", async () => {
+    const peticiones: [unknown, string | undefined, unknown][] = [];
+    const lista = {
+      id: "00000000-0000-0000-0000-0000000000d1",
+      nombre: "Mamá",
+      actualizadaEn: "2026-12-01T15:00:00.123456Z",
+      productos: [
+        {
+          productoId: "00000000-0000-0000-0000-000000000001",
+          nombre: "Paracetamol",
+          concentracion: "500 mg",
+        },
+      ],
+    };
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (url, init) => {
+          peticiones.push([url, init?.method, init?.body]);
+          if (String(url).includes("list-availability"))
+            return Response.json({ productos: [], totalFarmacias: 0, farmacias: [] });
+          return Response.json(lista);
+        },
+      }),
+    );
+
+    await api.catalogo.coberturaLista({
+      productoIds: [lista.productos[0]!.productoId],
+      orden: "COBERTURA",
+    });
+    const guardada = await api.cuenta.guardarLista(lista.id, {
+      nombre: "Mamá",
+      productoIds: [lista.productos[0]!.productoId],
+    });
+
+    expect(peticiones.map(([url, metodo]) => [url, metodo])).toEqual([
+      ["http://api/api/catalog/list-availability", "POST"],
+      [`http://api/api/account/lists/${lista.id}`, "PUT"],
+    ]);
+    expect(guardada.productos).toHaveLength(1);
+  });
+});
