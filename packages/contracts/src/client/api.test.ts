@@ -813,3 +813,53 @@ describe("API de listas", () => {
     expect(guardada.productos).toHaveLength(1);
   });
 });
+
+describe("API de carga de existencias", () => {
+  it("sube el archivo como formulario y lee las filas rechazadas", async () => {
+    let peticion: [string, RequestInit | undefined] | undefined;
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (input, init) => {
+          peticion = [String(input), init];
+          return Response.json({
+            importacionId: null,
+            aplicada: false,
+            totalFilas: 2,
+            filasValidas: 1,
+            sinCambios: 0,
+            cambios: [
+              {
+                fila: 2,
+                codigo: "MED-0003",
+                nombre: "Amoxicilina",
+                lote: "L1",
+                anterior: 10,
+                nueva: 7,
+                loteNuevo: false,
+                productoNuevo: false,
+              },
+            ],
+            rechazadas: [{ fila: 3, codigo: "X", lote: null, causa: "Falta el número de lote." }],
+          });
+        },
+      }),
+    );
+    const almacenId = "00000000-0000-0000-0000-000000000009";
+
+    const resultado = await api.existencias.importar(
+      { tipo: "almacen", id: almacenId },
+      new Blob(["codigo,lote,cantidad"], { type: "text/csv" }),
+      "existencias.csv",
+      false,
+    );
+
+    expect(peticion?.[0]).toBe(
+      `http://api/api/panel/warehouse/${almacenId}/inventory/imports?aplicar=false`,
+    );
+    const cuerpo = peticion?.[1]?.body;
+    expect(cuerpo).toBeInstanceOf(FormData);
+    expect(((cuerpo as FormData).get("archivo") as File).name).toBe("existencias.csv");
+    expect(resultado.rechazadas[0]?.causa).toBe("Falta el número de lote.");
+  });
+});
