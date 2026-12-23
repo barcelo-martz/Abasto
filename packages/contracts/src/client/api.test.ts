@@ -844,6 +844,55 @@ describe("API de listas", () => {
   });
 });
 
+describe("API de avisos de llegada", () => {
+  it("pide, lista y cancela avisos, y lee las notificaciones del ciudadano", async () => {
+    const peticiones: [string, string | undefined, unknown][] = [];
+    const aviso = {
+      id: "00000000-0000-0000-0000-0000000000a1",
+      productoId: "00000000-0000-0000-0000-000000000001",
+      nombre: "Paracetamol",
+      concentracion: "500 mg",
+      municipioId: null,
+      municipio: null,
+      activo: true,
+      creadoEn: "2026-12-01T15:00:00.123456Z",
+      avisadoEn: null,
+    };
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (url, init) => {
+          peticiones.push([String(url), init?.method, init?.body]);
+          if (init?.method === "DELETE" || String(url).endsWith("/read"))
+            return new Response(null, { status: 204 });
+          if (String(url).endsWith("/notifications"))
+            return Response.json({ sinLeer: 0, items: [] });
+          return Response.json(
+            String(url).endsWith("arrival-alerts") && init?.method !== "POST" ? [aviso] : aviso,
+          );
+        },
+      }),
+    );
+
+    const creado = await api.cuenta.crearAviso({ productoId: aviso.productoId, municipioId: null });
+    const avisos = await api.cuenta.avisos();
+    await api.cuenta.cancelarAviso(aviso.id);
+    const notificaciones = await api.cuenta.notificaciones();
+    await api.cuenta.marcarNotificacionesLeidas({ ids: null });
+
+    expect(creado.activo).toBe(true);
+    expect(avisos).toHaveLength(1);
+    expect(notificaciones.sinLeer).toBe(0);
+    expect(peticiones.map(([url, metodo]) => [url, metodo])).toEqual([
+      ["http://api/api/account/arrival-alerts", "POST"],
+      ["http://api/api/account/arrival-alerts", "GET"],
+      [`http://api/api/account/arrival-alerts/${aviso.id}`, "DELETE"],
+      ["http://api/api/account/notifications", "GET"],
+      ["http://api/api/account/notifications/read", "POST"],
+    ]);
+  });
+});
+
 describe("API de carga de existencias", () => {
   it("sube el archivo como formulario y lee las filas rechazadas", async () => {
     let peticion: [string, RequestInit | undefined] | undefined;

@@ -13,6 +13,7 @@ export * from "./traslados";
 export * from "./contacto";
 export * from "./parametros";
 export * from "./cuentas";
+export * from "./avisos";
 export * from "./favoritos";
 export * from "./listas";
 export * from "./recetas";

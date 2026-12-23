@@ -308,6 +308,8 @@ export function SearchPageClient({
 
               {alternativas?.agotado && (
                 <StockoutAlternatives
+                  productoId={productoSeleccionado.id}
+                  municipioId={municipioId ?? null}
                   producto={productoSeleccionado.nombre}
                   ambito={municipio ? `en ${municipio.nombre}` : "en ninguna farmacia"}
                   alternativas={alternativas}

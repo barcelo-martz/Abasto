@@ -44,6 +44,8 @@ import {
   mensajeContactoDtoSchema,
   paginaMensajesContactoSchema,
   notificacionesDtoSchema,
+  avisoLlegadaDtoSchema,
+  avisosLlegadaSchema,
   origenesTrasladoSchema,
   trasladoDtoSchema,
   trasladosSchema,
@@ -80,6 +82,7 @@ import {
   type RecorridoDto,
   type ListaGuardadaDto,
   type FavoritosDto,
+  type AvisoLlegadaDto,
   type ProductoResumenDto,
   type CiudadanoAdminDto,
   type PaginaCiudadanosDto,
@@ -107,6 +110,7 @@ import type {
   CoberturaListaRequest,
   RecorridoRequest,
   GuardarListaRequest,
+  CrearAvisoLlegadaRequest,
   CambiarEstadoCiudadanoRequest,
   GuardarParametrosRequest,
   CambiarEstadoMensajeRequest,
@@ -293,6 +297,31 @@ export function crearApi(http: ClienteHttp) {
             }),
       borrarLista: (id: string, o?: OpcionesBasicas) =>
         http.delete<void>(`/api/account/lists/${encodeURIComponent(id)}`, o),
+      /** Los «avísame cuando llegue»: los que esperan y los cumplidos del último mes. */
+      avisos: (o?: OpcionesBasicas) =>
+        http.get<AvisoLlegadaDto[]>("/api/account/arrival-alerts", {
+          ...o,
+          esquema: avisosLlegadaSchema,
+        }),
+      /**
+       * Pide un aviso para un medicamento que ahora no hay en el ámbito. Repetirlo devuelve el mismo.
+       * 409 si ya hay en alguna farmacia; 422 si ya tiene demasiados esperando.
+       */
+      crearAviso: (datos: CrearAvisoLlegadaRequest, o?: OpcionesBasicas) =>
+        http.post<AvisoLlegadaDto>("/api/account/arrival-alerts", datos, {
+          ...o,
+          esquema: avisoLlegadaDtoSchema,
+        }),
+      cancelarAviso: (id: string, o?: OpcionesBasicas) =>
+        http.delete<void>(`/api/account/arrival-alerts/${encodeURIComponent(id)}`, o),
+      /** Las notificaciones del ciudadano, como la llegada de lo que esperaba. */
+      notificaciones: (o?: OpcionesBasicas) =>
+        http.get<NotificacionesDto>("/api/account/notifications", {
+          ...o,
+          esquema: notificacionesDtoSchema,
+        }),
+      marcarNotificacionesLeidas: (datos: MarcarNotificacionesLeidasRequest, o?: OpcionesBasicas) =>
+        http.post<void>("/api/account/notifications/read", datos, o),
       /** Medicamentos y farmacias que guardó el ciudadano. */
       favoritos: (o?: OpcionesBasicas) =>
         http.get<FavoritosDto>("/api/account/favorites", { ...o, esquema: favoritosDtoSchema }),

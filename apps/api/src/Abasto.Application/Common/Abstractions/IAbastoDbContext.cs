@@ -32,6 +32,7 @@ public interface IAbastoDbContext
     DbSet<Traslado> Traslados { get; }
     DbSet<TrasladoDetalle> TrasladosDetalle { get; }
     DbSet<Notificacion> Notificaciones { get; }
+    DbSet<SuscripcionAlerta> SuscripcionesAlerta { get; }
     DbSet<MensajeContacto> MensajesContacto { get; }
     DbSet<BusquedaRegistro> BusquedasRegistro { get; }
     DbSet<Favorito> Favoritos { get; }

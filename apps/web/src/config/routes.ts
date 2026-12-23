@@ -20,4 +20,5 @@ export const RUTAS = {
   medicamentos: "/medicamentos",
   farmacias: "/farmacias",
   favoritos: "/favoritos",
+  avisos: "/avisos",
 } as const;
