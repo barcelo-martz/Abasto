@@ -59,7 +59,7 @@ export function Header() {
                 onSignOut={cerrarSesion}
                 actions={[
                   { label: "Mi cuenta", icon: "person", href: RUTAS.cuenta },
-                  { label: "Mis recetas", icon: "receipt_long", href: RUTAS.receta },
+                  { label: "Leer una receta", icon: "receipt_long", href: RUTAS.receta },
                   { label: "Mis recorridos", icon: "route", href: RUTAS.recorrido },
                   { label: "Favoritos", icon: "favorite", href: RUTAS.favoritos },
                 ]}

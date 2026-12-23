@@ -6,8 +6,8 @@ import { SectionContainer } from "./section-container";
 
 const GARANTIAS = [
   { icon: "edit_note", text: "El resultado siempre se puede editar" },
-  { icon: "event_available", text: "Detecta la vigencia de la receta" },
-  { icon: "security", text: "No guardamos tu receta sin tu permiso" },
+  { icon: "keyboard", text: "Si la foto no se lee, escribes los medicamentos" },
+  { icon: "security", text: "Tu foto no se guarda: la leemos y se descarta" },
 ];
 
 export function ServicesSection() {
