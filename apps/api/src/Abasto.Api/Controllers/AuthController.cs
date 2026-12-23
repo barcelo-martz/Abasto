@@ -3,6 +3,7 @@ using Abasto.Application.Features.Auth.Dtos;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Abasto.Api.Controllers;
 
@@ -10,11 +11,16 @@ namespace Abasto.Api.Controllers;
 [Route("api/auth")]
 public class AuthController(ISender mediador) : ControllerBase
 {
+    /// <summary>Límite por dirección para lo que se puede probar en masa sin cuenta.</summary>
+    public const string LimiteAcceso = "acceso";
+
     private string? Ip => HttpContext.Connection.RemoteIpAddress?.ToString();
     private string? UserAgent => Request.Headers.UserAgent.ToString();
 
     [AllowAnonymous]
     [HttpPost("register")]
+    [EnableRateLimiting(LimiteAcceso)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<RegistroRespuesta>(StatusCodes.Status201Created)]
     public async Task<IActionResult> Registro([FromBody] RegistroRequest solicitud, CancellationToken ct)
     {
@@ -26,6 +32,8 @@ public class AuthController(ISender mediador) : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("verify-email")]
+    [EnableRateLimiting(LimiteAcceso)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> VerificarCorreo([FromBody] VerificarCorreoRequest solicitud, CancellationToken ct)
     {
         await mediador.Send(new VerificarCorreoCommand(solicitud.Token), ct);
@@ -34,6 +42,8 @@ public class AuthController(ISender mediador) : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("password-recovery")]
+    [EnableRateLimiting(LimiteAcceso)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> SolicitarRecuperacion(
         [FromBody] SolicitarRecuperacionRequest solicitud, CancellationToken ct)
     {
@@ -43,6 +53,8 @@ public class AuthController(ISender mediador) : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("reset-password")]
+    [EnableRateLimiting(LimiteAcceso)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> RestablecerContrasena(
         [FromBody] RestablecerContrasenaRequest solicitud, CancellationToken ct)
     {
@@ -52,6 +64,8 @@ public class AuthController(ISender mediador) : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("login")]
+    [EnableRateLimiting(LimiteAcceso)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<AuthRespuesta>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Login([FromBody] LoginRequest solicitud, CancellationToken ct) =>
         Ok(await mediador.Send(new LoginCommand(solicitud.Correo, solicitud.Contrasena, Ip, UserAgent), ct));

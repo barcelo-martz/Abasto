@@ -30,8 +30,21 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ManejadorExcepciones>();
 builder.Services.AddHostedService<RevisionAlertas>();
 builder.Services.AddHostedService<RevisionAvisosLlegada>();
+// Kestrel no anuncia qué servidor es: no da pistas para buscar vulnerabilidades conocidas
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.AddServerHeader = false);
 builder.Services.AddRateLimiter(options =>
 {
+    // Entrar, registrarse y recuperar la contraseña no exigen cuenta: se limita por dirección para frenar a quien
+    // prueba contraseñas o tokens en masa o manda correos sin parar. El login además bloquea la cuenta tras varios
+    // fallos. Es holgado porque en Cuba muchos usuarios salen a internet por la misma dirección (NAT del operador).
+    var acceso = builder.Configuration.GetSection("LimitePeticiones:Acceso");
+    options.AddPolicy(AuthController.LimiteAcceso, contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = acceso.GetValue("Permitidas", 30),
+            Window = TimeSpan.FromMinutes(acceso.GetValue("Minutos", 5)),
+        }));
     // «Contáctenos» no exige cuenta: cada dirección puede enviar pocos mensajes seguidos
     options.AddPolicy(ContactoController.LimiteEnvios, contexto => RateLimitPartition.GetFixedWindowLimiter(
         contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
@@ -42,16 +55,26 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
     options.OnRejected = async (rechazo, ct) =>
     {
-        var esReceta = rechazo.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()
-            ?.PolicyName == RecetasController.LimiteLecturas;
-        rechazo.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-        await rechazo.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
+        var politica = rechazo.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()
+            ?.PolicyName;
+        var (titulo, detalle) = politica switch
+        {
+            RecetasController.LimiteLecturas => ("Demasiadas lecturas seguidas",
+                "Ya leímos varias recetas tuyas. Espera unos minutos o escribe los medicamentos a mano."),
+            AuthController.LimiteAcceso => ("Demasiados intentos seguidos",
+                "Hubo muchos intentos desde tu conexión. Espera unos minutos y vuelve a probar."),
+            _ => ("Demasiados mensajes seguidos",
+                "Ya recibimos varios mensajes tuyos. Espera unos minutos antes de enviar otro."),
+        };
+        var respuesta = rechazo.HttpContext.Response;
+        respuesta.StatusCode = StatusCodes.Status429TooManyRequests;
+        if (rechazo.Lease.TryGetMetadata(MetadataName.RetryAfter, out var espera))
+            respuesta.Headers.RetryAfter = ((int)Math.Ceiling(espera.TotalSeconds)).ToString();
+        await respuesta.WriteAsJsonAsync(new ProblemDetails
         {
             Status = StatusCodes.Status429TooManyRequests,
-            Title = esReceta ? "Demasiadas lecturas seguidas" : "Demasiados mensajes seguidos",
-            Detail = esReceta
-                ? "Ya leímos varias recetas tuyas. Espera unos minutos o escribe los medicamentos a mano."
-                : "Ya recibimos varios mensajes tuyos. Espera unos minutos antes de enviar otro.",
+            Title = titulo,
+            Detail = detalle,
         }, options: null, contentType: "application/problem+json", cancellationToken: ct);
     };
 });
@@ -94,6 +117,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseCabecerasSeguridad();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
@@ -104,6 +128,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// Fuera de desarrollo el navegador recuerda que este sitio va siempre por HTTPS (RNF-7)
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
 app.UseHttpsRedirection();
 app.UseCors();
 app.UseRateLimiter();
