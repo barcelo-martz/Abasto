@@ -152,7 +152,7 @@ export function ListPage() {
   const nombreParaGuardar = nombre || lista.nombre;
 
   return (
-    <main className="w-full flex-1 bg-surface">
+    <div className="w-full flex-1 bg-surface">
       <PageHero
         crumbs={[{ label: "Mi lista" }]}
         title="Mi lista de medicamentos"
@@ -400,6 +400,6 @@ export function ListPage() {
           )}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

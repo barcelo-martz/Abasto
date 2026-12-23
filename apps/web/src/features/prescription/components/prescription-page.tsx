@@ -92,7 +92,7 @@ export function PrescriptionPage() {
   }
 
   return (
-    <main className="w-full flex-1 bg-surface">
+    <div className="w-full flex-1 bg-surface">
       <PageHero
         crumbs={[{ label: "Leer receta" }]}
         title="Convierte la foto de tu receta en una lista"
@@ -283,6 +283,6 @@ export function PrescriptionPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }

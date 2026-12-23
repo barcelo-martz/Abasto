@@ -200,7 +200,7 @@ export function SearchPageClient({
   const pagina = (n: number) => setPaginaDisponibilidad(n);
 
   return (
-    <main className="w-full bg-surface">
+    <div className="w-full bg-surface">
       <SearchHero
         query={query}
         onSearch={buscar}
@@ -357,6 +357,6 @@ export function SearchPageClient({
           )}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

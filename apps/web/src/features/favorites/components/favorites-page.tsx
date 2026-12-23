@@ -33,15 +33,15 @@ export function FavoritesPage() {
 
   if (!montada) {
     return (
-      <main className="flex min-h-[50vh] flex-1 items-center justify-center">
+      <div className="flex min-h-[50vh] flex-1 items-center justify-center">
         <Spinner label="Cargando tus favoritos" />
-      </main>
+      </div>
     );
   }
 
   if (!sesion) {
     return (
-      <main className="w-full flex-1 bg-surface">
+      <div className="w-full flex-1 bg-surface">
         <PageHero
           crumbs={[{ label: "Favoritos" }]}
           title="Tus favoritos"
@@ -77,13 +77,13 @@ export function FavoritesPage() {
             </Link>
           </section>
         </div>
-      </main>
+      </div>
     );
   }
 
   const datos = query.data;
   return (
-    <main className="w-full flex-1 bg-surface">
+    <div className="w-full flex-1 bg-surface">
       <PageHero
         crumbs={[{ label: "Favoritos" }]}
         title="Tus favoritos"
@@ -171,7 +171,7 @@ export function FavoritesPage() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

@@ -104,7 +104,7 @@ export function MedicineGuideCatalog({ initialQuery = "" }: { initialQuery?: str
   }
 
   return (
-    <main className="min-h-[calc(100vh-280px)] w-full bg-surface">
+    <div className="min-h-[calc(100vh-280px)] w-full bg-surface">
       <MedicineCatalogHero
         query={consulta}
         onQueryChange={setConsulta}
@@ -228,7 +228,7 @@ export function MedicineGuideCatalog({ initialQuery = "" }: { initialQuery?: str
           <MedicalDisclaimer />
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

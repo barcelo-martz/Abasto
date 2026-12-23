@@ -27,7 +27,7 @@ export function ArrivalAlertsPage() {
   const llegaron = avisos.filter((a) => !a.activo);
 
   return (
-    <main className="w-full flex-1 bg-surface">
+    <div className="w-full flex-1 bg-surface">
       <PageHero
         crumbs={[{ label: "Mis avisos" }]}
         title="Mis avisos"
@@ -92,7 +92,7 @@ export function ArrivalAlertsPage() {
           </>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 
