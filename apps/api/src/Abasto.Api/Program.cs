@@ -4,6 +4,7 @@ using Abasto.Api.Controllers;
 using Abasto.Api.Services;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Abasto.Application;
 using Abasto.Infrastructure;
@@ -13,6 +14,8 @@ using Microsoft.OpenApi;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Abasto.Infrastructure.Persistence.Seed;
+using Abasto.Infrastructure.Recetas;
+using Abasto.Application.Common.Abstractions;
 
 LoadEnvFile();
 
@@ -31,14 +34,22 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy(ContactoController.LimiteEnvios, contexto => RateLimitPartition.GetFixedWindowLimiter(
         contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15) }));
+    // Leer una receta ocupa al servidor varios segundos: cada dirección puede pedir unas pocas seguidas
+    options.AddPolicy(RecetasController.LimiteLecturas, contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
     options.OnRejected = async (rechazo, ct) =>
     {
+        var esReceta = rechazo.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()
+            ?.PolicyName == RecetasController.LimiteLecturas;
         rechazo.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
         await rechazo.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
         {
             Status = StatusCodes.Status429TooManyRequests,
-            Title = "Demasiados mensajes seguidos",
-            Detail = "Ya recibimos varios mensajes tuyos. Espera unos minutos antes de enviar otro.",
+            Title = esReceta ? "Demasiadas lecturas seguidas" : "Demasiados mensajes seguidos",
+            Detail = esReceta
+                ? "Ya leímos varias recetas tuyas. Espera unos minutos o escribe los medicamentos a mano."
+                : "Ya recibimos varios mensajes tuyos. Espera unos minutos antes de enviar otro.",
         }, options: null, contentType: "application/problem+json", cancellationToken: ct);
     };
 });
@@ -137,6 +148,18 @@ if (app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Seed:De
 }
 
 var api = app.MapGroup("/api");
+
+// El lector de recetas es otro contenedor: si no responde, avisar ahora y no cuando alguien suba una foto.
+app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
+{
+    var lector = app.Services.GetRequiredService<ILectorReceta>();
+    using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+    if (await lector.EstaDisponibleAsync(limite.Token)) return;
+    app.Logger.LogWarning(
+        "El lector de recetas ({Proveedor}) no responde en {Direccion}. La lectura de recetas por foto dará " +
+        "«no disponible» hasta que lo levantes: docker compose -f infra/docker-compose.yml up -d ocr",
+        lector.Proveedor, (lector as LectorRecetaExterno)?.Direccion?.ToString() ?? "su dirección configurada");
+}));
 
 app.Run();
 

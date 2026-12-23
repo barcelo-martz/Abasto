@@ -863,3 +863,34 @@ describe("API de carga de existencias", () => {
     expect(resultado.rechazadas[0]?.causa).toBe("Falta el número de lote.");
   });
 });
+
+describe("API de recetas", () => {
+  it("envía la foto como formulario y lee los medicamentos", async () => {
+    let peticion: [string, RequestInit | undefined] | undefined;
+    const api = crearApi(
+      crearClienteHttp({
+        baseUrl: "http://api",
+        fetchImpl: async (input, init) => {
+          peticion = [String(input), init];
+          return Response.json({
+            proveedor: "TESSERACT",
+            textoLeido: "Amoxicilina 500 mg",
+            medicamentos: [
+              { linea: "Amoxicilina 500 mg", confianza: 1, opciones: paginaProductos.items },
+            ],
+          });
+        },
+      }),
+    );
+
+    const lectura = await api.recetas.leer(
+      new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: "image/jpeg" }),
+      "receta.jpg",
+    );
+
+    expect(peticion?.[0]).toBe("http://api/api/prescriptions/read");
+    expect(peticion?.[1]?.method).toBe("POST");
+    expect(((peticion?.[1]?.body as FormData).get("imagen") as File).name).toBe("receta.jpg");
+    expect(lectura.medicamentos[0]?.opciones[0]?.nombre).toBe("Amoxicilina");
+  });
+});

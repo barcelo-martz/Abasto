@@ -1,4 +1,6 @@
+using Abasto.Application.Common.Abstractions;
 using Abasto.Infrastructure.Persistence;
+using Abasto.Infrastructure.Recetas;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +27,32 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention()
             .AddInterceptors(new AuditoriaFechasInterceptor()));
 
+        services.AddLectorReceta(configuration);
         return services;
+    }
+
+    /// <summary>
+    /// El lector de recetas se elige por configuración (Recetas:Proveedor): TESSERACT, el servicio de
+    /// infra/docker-compose.yml, o SIMULADO para probar sin él. Cambiarlo no toca nada más.
+    /// </summary>
+    private static void AddLectorReceta(this IServiceCollection services, IConfiguration configuration)
+    {
+        var proveedor = (configuration["Recetas:Proveedor"] ?? LectorRecetaExterno.Nombre).ToUpperInvariant();
+        if (proveedor == LectorRecetaSimulado.Nombre)
+        {
+            services.AddSingleton<ILectorReceta, LectorRecetaSimulado>();
+            return;
+        }
+        if (proveedor != LectorRecetaExterno.Nombre)
+            throw new InvalidOperationException($"Recetas:Proveedor «{proveedor}» no existe: usa TESSERACT o SIMULADO.");
+
+        // Un solo cliente para toda la aplicación, que renueva sus conexiones de vez en cuando
+        var http = new HttpClient(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+        {
+            BaseAddress = new Uri((configuration["Recetas:UrlTesseract"] ?? "http://localhost:8884").TrimEnd('/') + "/"),
+            Timeout = TimeSpan.FromSeconds(int.Parse(configuration["Recetas:SegundosEspera"] ?? "45")),
+        };
+        services.AddSingleton<ILectorReceta>(new LectorRecetaExterno(http));
     }
 
     private static string Require(string name) =>

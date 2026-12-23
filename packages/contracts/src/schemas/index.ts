@@ -15,3 +15,4 @@ export * from "./parametros";
 export * from "./cuentas";
 export * from "./favoritos";
 export * from "./listas";
+export * from "./recetas";

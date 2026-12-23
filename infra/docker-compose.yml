@@ -18,5 +18,12 @@ services:
       timeout: 5s
       retries: 10
 
+  ocr:
+    image: hertzg/tesseract-server:3.1.2
+    container_name: abasto-ocr
+    ports:
+      - "127.0.0.1:8884:8884"
+    restart: unless-stopped
+
 volumes:
   abasto_pgdata:

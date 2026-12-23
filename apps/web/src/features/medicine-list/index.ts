@@ -1,2 +1,2 @@
 export { ListPage } from "./components/list-page";
-export { anadirALista, quitarDeLista, useListaEnCurso } from "./store";
+export { anadirALista, MAXIMO as MAXIMO_LISTA, quitarDeLista, useListaEnCurso } from "./store";

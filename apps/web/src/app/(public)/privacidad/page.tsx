@@ -63,10 +63,17 @@ const SECCIONES: LegalSection[] = [
     id: "recetas",
     title: "Recetas",
     content: (
-      <p>
-        La lectura de recetas por foto todavía no está disponible, así que hoy no recibimos ninguna
-        receta. Actualizaremos esta política antes de activarla.
-      </p>
+      <>
+        <p>
+          Cuando lees una receta, tu navegador reduce la foto y le quita los datos que la cámara
+          guarda en ella, como el lugar donde se tomó. Después nos la envía para leer el texto en
+          nuestro propio servidor, sin pasarla a otras empresas.
+        </p>
+        <p>
+          No guardamos la foto ni el texto leído: se usan para darte la lista de medicamentos y se
+          descartan. Solo se conserva lo que tú decidas añadir a tu lista.
+        </p>
+      </>
     ),
   },
   {

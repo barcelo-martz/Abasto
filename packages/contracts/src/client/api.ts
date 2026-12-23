@@ -6,6 +6,7 @@ import {
   farmaciasVisiblesSchema,
   farmaciaDetalleDtoSchema,
   inventarioSchema,
+  lecturaRecetaDtoSchema,
   importacionesSchema,
   resultadoImportacionDtoSchema,
   almacenAdminDtoSchema,
@@ -52,6 +53,7 @@ import {
   type DashboardAdmin,
   type AuthRespuesta,
   type DispensacionDiaDto,
+  type LecturaRecetaDto,
   type ImportacionDto,
   type ResultadoImportacionDto,
   type DistribucionDto,
@@ -531,6 +533,23 @@ export function crearApi(http: ClienteHttp) {
         }),
       marcarLeidas: (datos: MarcarNotificacionesLeidasRequest, o?: OpcionesBasicas) =>
         http.post<void>("/api/panel/notifications/read", datos, o),
+    },
+    recetas: {
+      /**
+       * Lee los medicamentos de la foto de una receta (JPG, PNG o WebP, hasta 8 MB). No exige cuenta.
+       * Responde 422 si la foto no se puede leer y 503 si el lector no está disponible: en ambos casos
+       * la persona escribe los medicamentos a mano. Leer tarda unos segundos y no se reintenta.
+       */
+      leer: (imagen: Blob, nombreArchivo: string, o?: OpcionesBasicas) => {
+        const datos = new FormData();
+        datos.append("imagen", imagen, nombreArchivo);
+        return http.post<LecturaRecetaDto>("/api/prescriptions/read", datos, {
+          timeoutMs: 60_000,
+          reintentos: false,
+          ...o,
+          esquema: lecturaRecetaDtoSchema,
+        });
+      },
     },
     contacto: {
       /** Mensaje desde «Contáctenos»; con la sesión abierta, queda ligado a la cuenta. */
