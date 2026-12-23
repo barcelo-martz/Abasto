@@ -1,5 +1,6 @@
 "use client";
 import { RUTAS } from "@/config/routes";
+import { empezarLista } from "@/features/medicine-list";
 import { api } from "@/lib/api";
 import { limpiarSesion, useSesion } from "@/lib/session";
 import { Button, cn, Icon, NotificationsMenu, PortalHeader, UserMenu } from "@abasto/ui";
@@ -13,7 +14,6 @@ export function Header() {
   const sesion = useSesion();
   const enlaces = [
     { href: RUTAS.buscar, label: "Medicamentos" },
-    { href: RUTAS.lista, label: "Mi lista" },
     { href: RUTAS.farmacias, label: "Farmacias" },
     { href: RUTAS.guia, label: "Guía de medicamentos" },
     { href: RUTAS.receta, label: "Leer receta" },
@@ -31,6 +31,8 @@ export function Header() {
       }
     }
     limpiarSesion();
+    // Mi lista es de la cuenta: no se queda en el navegador para quien venga después
+    empezarLista();
     router.push(RUTAS.login);
     router.refresh();
   }
@@ -59,8 +61,8 @@ export function Header() {
                 onSignOut={cerrarSesion}
                 actions={[
                   { label: "Mi cuenta", icon: "person", href: RUTAS.cuenta },
-                  { label: "Leer una receta", icon: "receipt_long", href: RUTAS.receta },
-                  { label: "Mis recorridos", icon: "route", href: RUTAS.recorrido },
+                  { label: "Mi lista", icon: "checklist", href: RUTAS.lista },
+                  { label: "Planificar recorrido", icon: "route", href: RUTAS.recorrido },
                   { label: "Favoritos", icon: "favorite", href: RUTAS.favoritos },
                 ]}
                 trigger={
