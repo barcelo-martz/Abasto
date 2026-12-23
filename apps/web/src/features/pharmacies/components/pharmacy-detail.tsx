@@ -29,16 +29,16 @@ export function PharmacyDetail({ id }: { id: string }) {
 
   if (query.isLoading) {
     return (
-      <main className="flex min-h-[50vh] w-full flex-1 justify-center bg-surface px-6 py-16">
+      <div className="flex min-h-[50vh] w-full flex-1 justify-center bg-surface px-6 py-16">
         <Spinner label="Cargando ficha de farmacia" />
-      </main>
+      </div>
     );
   }
 
   if (query.isError || !query.data) {
     const noExiste = query.error instanceof ApiError && query.error.status === 404;
     return (
-      <main className="min-h-[50vh] w-full flex-1 bg-surface px-6 py-10">
+      <div className="min-h-[50vh] w-full flex-1 bg-surface px-6 py-10">
         <div className="mx-auto max-w-3xl">
           <AlertCard
             variant="notice"
@@ -59,7 +59,7 @@ export function PharmacyDetail({ id }: { id: string }) {
             }
           />
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -68,7 +68,7 @@ export function PharmacyDetail({ id }: { id: string }) {
   const mapsHref = `https://www.google.com/maps/dir/?api=1&destination=${farmacia.latitud},${farmacia.longitud}`;
 
   return (
-    <main className="w-full flex-1 bg-surface">
+    <div className="w-full flex-1 bg-surface">
       <PageHero
         crumbs={[
           { label: "Directorio de farmacias", href: RUTAS.farmacias },
@@ -263,7 +263,7 @@ export function PharmacyDetail({ id }: { id: string }) {
           </aside>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

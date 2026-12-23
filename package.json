@@ -18,6 +18,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
     "web:dev": "pnpm --filter @abasto/web dev",
     "web:build": "pnpm --filter @abasto/web build",
     "panel:dev": "pnpm --filter @abasto/panel dev",

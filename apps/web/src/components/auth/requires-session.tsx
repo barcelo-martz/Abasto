@@ -43,16 +43,16 @@ export function RequiresSession({
 
   if (!montada) {
     return (
-      <main className="flex min-h-[50vh] flex-1 items-center justify-center">
+      <div className="flex min-h-[50vh] flex-1 items-center justify-center">
         <Spinner label="Cargando" />
-      </main>
+      </div>
     );
   }
 
   if (sesion?.usuario.rol === "CIUDADANO") return children;
 
   return (
-    <main className="w-full flex-1 bg-surface">
+    <div className="w-full flex-1 bg-surface">
       <PageHero crumbs={[{ label: crumb }]} title={title} description={description} />
       <div className="mx-auto w-full max-w-2xl px-margin-mobile py-space-xl">
         {sesion ? (
@@ -89,6 +89,6 @@ export function RequiresSession({
           </section>
         )}
       </div>
-    </main>
+    </div>
   );
 }

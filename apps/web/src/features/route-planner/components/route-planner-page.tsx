@@ -108,7 +108,7 @@ export function RoutePlannerPage() {
   const enlace = datos ? enlaceRecorrido(datos, origen) : null;
 
   return (
-    <main className="w-full flex-1 bg-surface">
+    <div className="w-full flex-1 bg-surface">
       <PageHero
         crumbs={[{ label: "Planificar recorrido" }]}
         title="Un solo recorrido para toda tu lista"
@@ -281,7 +281,7 @@ export function RoutePlannerPage() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }
 

@@ -54,9 +54,16 @@ describe("registroSchema", () => {
 });
 
 describe("loginSchema", () => {
-  it("exige correo válido y contraseña", () => {
-    expect(loginSchema.safeParse({ correo: "ana@abasto.cu", contrasena: "x" }).success).toBe(true);
-    expect(loginSchema.safeParse({ correo: "no-es-correo", contrasena: "x" }).success).toBe(false);
+  it("exige correo válido y contraseña de al menos 8 caracteres", () => {
+    expect(
+      loginSchema.safeParse({ correo: "ana@abasto.cu", contrasena: "clave1234" }).success,
+    ).toBe(true);
+    expect(loginSchema.safeParse({ correo: "no-es-correo", contrasena: "clave1234" }).success).toBe(
+      false,
+    );
+    expect(loginSchema.safeParse({ correo: "ana@abasto.cu", contrasena: "corta1" }).success).toBe(
+      false,
+    );
     expect(loginSchema.safeParse({ correo: "ana@abasto.cu", contrasena: "" }).success).toBe(false);
   });
 });

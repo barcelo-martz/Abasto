@@ -98,7 +98,7 @@ export function PharmacyDirectory() {
   ];
 
   return (
-    <main className=" w-full bg-surface">
+    <div className=" w-full bg-surface">
       <PageHero
         crumbs={[{ label: "Directorio de farmacias" }]}
         title="Directorio de farmacias"
@@ -412,6 +412,6 @@ export function PharmacyDirectory() {
           </a>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

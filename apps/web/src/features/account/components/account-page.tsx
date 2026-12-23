@@ -43,9 +43,9 @@ export function AccountPage() {
 
   if (!session) {
     return (
-      <main className="flex min-h-[calc(100dvh-8rem)] flex-1 items-center justify-center px-margin-mobile">
+      <div className="flex min-h-[calc(100dvh-8rem)] flex-1 items-center justify-center px-margin-mobile">
         <Spinner label="Cargando tu cuenta" />
-      </main>
+      </div>
     );
   }
 
@@ -81,7 +81,7 @@ export function AccountPage() {
     .join("");
 
   return (
-    <main className="min-h-[calc(100vh-280px)] w-full flex-1 bg-surface">
+    <div className="min-h-[calc(100vh-280px)] w-full flex-1 bg-surface">
       <section className="relative w-full">
         <div className="relative flex h-56 items-end overflow-hidden bg-primary">
           <PageHeroMap />
@@ -182,6 +182,6 @@ export function AccountPage() {
           </TabsContent>
         </Tabs>
       </div>
-    </main>
+    </div>
   );
 }

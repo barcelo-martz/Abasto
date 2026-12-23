@@ -17,7 +17,6 @@ export const RUTAS = {
   recuperar: "/recuperar",
   restablecer: "/restablecer",
   cuenta: "/cuenta",
-  medicamentos: "/medicamentos",
   farmacias: "/farmacias",
   favoritos: "/favoritos",
   avisos: "/avisos",

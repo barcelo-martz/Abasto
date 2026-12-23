@@ -48,16 +48,16 @@ export function MedicineDetail({ id }: { id: string }) {
 
   if (query.isLoading) {
     return (
-      <main className="flex min-h-[50vh] w-full flex-1 justify-center bg-surface px-6 py-16">
+      <div className="flex min-h-[50vh] w-full flex-1 justify-center bg-surface px-6 py-16">
         <Spinner label="Cargando la ficha del medicamento" />
-      </main>
+      </div>
     );
   }
 
   if (query.isError || !query.data) {
     const noExiste = query.error instanceof ApiError && query.error.status === 404;
     return (
-      <main className="min-h-[50vh] w-full flex-1 bg-surface px-6 py-10">
+      <div className="min-h-[50vh] w-full flex-1 bg-surface px-6 py-10">
         <div className="mx-auto max-w-3xl">
           <AlertCard
             variant="notice"
@@ -78,13 +78,13 @@ export function MedicineDetail({ id }: { id: string }) {
             }
           />
         </div>
-      </main>
+      </div>
     );
   }
 
   const ficha = query.data;
   return (
-    <main className="w-full flex-1 bg-surface">
+    <div className="w-full flex-1 bg-surface">
       <Header ficha={ficha} />
       <div className="mx-auto grid w-full max-w-360 grid-cols-1 items-start gap-space-lg px-margin-mobile py-space-xl md:px-margin lg:grid-cols-12 lg:px-margin-desktop">
         <div className="lg:col-span-8">
@@ -104,7 +104,7 @@ export function MedicineDetail({ id }: { id: string }) {
           <MedicalDisclaimer />
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

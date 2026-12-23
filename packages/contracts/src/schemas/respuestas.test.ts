@@ -31,7 +31,7 @@ describe("esquemas de respuesta", () => {
   });
 
   it("rechazan una sesión a la que le falta el token", () => {
-    const { ...incompleta } = sesion;
+    const incompleta = { ...sesion, accessToken: undefined };
 
     expect(authRespuestaSchema.safeParse(incompleta).success).toBe(false);
   });
