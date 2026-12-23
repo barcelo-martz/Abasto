@@ -25,5 +25,32 @@ services:
       - "127.0.0.1:8884:8884"
     restart: unless-stopped
 
+  # Motor de rutas a pie por las calles de Cuba (OpenStreetMap). La primera vez descarga el mapa (~64 MB) y lo
+  # prepara, unos minutos; después arranca en segundos. Para actualizar el mapa: borrar el volumen abasto_rutas.
+  rutas:
+    image: ghcr.io/project-osrm/osrm-backend:v6.0.0
+    container_name: abasto-rutas
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        cd /data
+        if [ ! -f cuba.osrm.mldgr ]; then
+          echo "Descargando el mapa de Cuba..."
+          wget -q -O cuba.osm.pbf https://download.geofabrik.de/central-america/cuba-latest.osm.pbf
+          echo "Preparando las calles para ir a pie..."
+          osrm-extract -p /opt/foot.lua cuba.osm.pbf
+          osrm-partition cuba.osrm
+          osrm-customize cuba.osrm
+          rm cuba.osm.pbf
+        fi
+        exec osrm-routed --algorithm mld --port 8885 --max-table-size 200 cuba.osrm
+    ports:
+      - "127.0.0.1:8885:8885"
+    volumes:
+      - abasto_rutas:/data
+    restart: unless-stopped
+
 volumes:
   abasto_pgdata:
+  abasto_rutas:

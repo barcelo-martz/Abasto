@@ -1,3 +1,4 @@
+using Abasto.Api.Authorization;
 using System.ComponentModel.DataAnnotations;
 using Abasto.Application.Features.Catalogo;
 using Abasto.Domain.Enums;
@@ -59,14 +60,27 @@ public sealed class CatalogoPublicoController(ISender mediador) : ControllerBase
 
     /// <summary>Qué farmacias tienen más medicamentos de una lista.</summary>
     [HttpPost("list-availability")]
-    [AllowAnonymous]
+    [Authorize(Policy = Politicas.Ciudadano)]
     [EndpointSummary("Consultar la disponibilidad de una lista")]
     [EndpointDescription("Ordena las farmacias en servicio según cuántos medicamentos de la lista tienen, o por cercanía si se da la ubicación.")]
     [ProducesResponseType<CoberturaListaDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<CoberturaListaDto>> CoberturaLista(
         [FromBody] CoberturaListaRequest s, CancellationToken ct) =>
         Ok(await mediador.Send(new CoberturaListaQuery(s), ct));
+
+    /// <summary>Las menos farmacias que tienen la lista, en el orden del camino más corto.</summary>
+    [HttpPost("route-plan")]
+    [Authorize(Policy = Politicas.Ciudadano)]
+    [EndpointSummary("Planificar un recorrido")]
+    [EndpointDescription("Elige las menos farmacias en servicio que juntas tienen todo lo posible de la lista y las ordena para recorrerlas con el menor camino a pie por las calles (o en línea recta si el motor de rutas no responde), desde la ubicación si se da.")]
+    [ProducesResponseType<RecorridoDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<RecorridoDto>> PlanificarRecorrido(
+        [FromBody] RecorridoRequest s, CancellationToken ct) =>
+        Ok(await mediador.Send(new PlanificarRecorridoQuery(s), ct));
 
     /// <summary>Los medicamentos más consultados últimamente, para empezar la búsqueda.</summary>
     [HttpGet("products/popular")]

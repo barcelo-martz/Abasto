@@ -1,6 +1,5 @@
 "use client";
 
-import { LoginPrompt } from "@/components/auth/login-prompt";
 import { PageHero } from "@/components/layout/page-hero";
 import { MUNICIPIOS_POR_PROVINCIA } from "@/config/territory";
 import { MedicineAutocomplete } from "@/features/catalog";
@@ -37,7 +36,6 @@ const nombreDe = (m: { nombre: string; concentracion: string | null }) =>
  */
 export function ListPage() {
   const sesion = useSesion();
-  const esCiudadano = sesion?.usuario.rol === "CIUDADANO";
   const token = sesion?.accessToken ?? null;
   const lista = useListaEnCurso();
   const queryClient = useQueryClient();
@@ -48,7 +46,6 @@ export function ListPage() {
   const [ubicacion, setUbicacion] = useState<{ latitud: number; longitud: number } | null>(null);
   const [porCercania, setPorCercania] = useState(false);
   const [errorUbicacion, setErrorUbicacion] = useState<string>();
-  const [avisarSesion, setAvisarSesion] = useState(false);
   const [nombre, setNombre] = useState("");
   const [guardada, setGuardada] = useState<string | null>(null);
 
@@ -88,7 +85,7 @@ export function ListPage() {
           longitud: ubicacion?.longitud ?? null,
           orden: porCercania && ubicacion ? "DISTANCIA" : "COBERTURA",
         },
-        { signal },
+        { signal, token },
       ),
     enabled: ids.length > 0,
   });
@@ -96,7 +93,6 @@ export function ListPage() {
   const listas = useQuery({
     queryKey: CLAVE_LISTAS,
     queryFn: ({ signal }) => api.cuenta.listas({ signal, token }),
-    enabled: esCiudadano,
   });
 
   const guardar = useMutation({
@@ -164,7 +160,7 @@ export function ListPage() {
       />
       <div className="mx-auto grid w-full max-w-360 grid-cols-1 items-start gap-space-lg px-margin-mobile py-space-lg md:px-margin lg:grid-cols-12 lg:px-margin-desktop">
         <aside className="flex flex-col gap-space-md lg:sticky lg:top-24 lg:col-span-4">
-          {esCiudadano && (listas.data?.length ?? 0) > 0 && (
+          {(listas.data?.length ?? 0) > 0 && (
             <section className="flex flex-col gap-space-xs rounded-2xl bg-surface-container-lowest p-space-md shadow-card">
               <label
                 htmlFor="mis-listas"
@@ -349,25 +345,23 @@ export function ListPage() {
                     description={mensajeDeErrorWeb(guardar.error)}
                   />
                 )}
-                {esCiudadano && (
-                  <Field label="Nombre de la lista" hint="Por ejemplo: «Tratamiento de mamá».">
-                    <Input
-                      value={nombreParaGuardar}
-                      maxLength={150}
-                      onChange={(event) => setNombre(event.target.value)}
-                    />
-                  </Field>
-                )}
+                <Field label="Nombre de la lista" hint="Por ejemplo: «Tratamiento de mamá».">
+                  <Input
+                    value={nombreParaGuardar}
+                    maxLength={150}
+                    onChange={(event) => setNombre(event.target.value)}
+                  />
+                </Field>
                 <div className="flex flex-wrap gap-space-xs">
                   <Button
                     leadingIcon="bookmark"
                     loading={guardar.isPending}
-                    disabled={esCiudadano && !nombreParaGuardar.trim()}
-                    onClick={() => (esCiudadano ? guardar.mutate() : setAvisarSesion(true))}
+                    disabled={!nombreParaGuardar.trim()}
+                    onClick={() => guardar.mutate()}
                   >
                     {lista.guardadaId ? "Guardar cambios" : "Guardar lista"}
                   </Button>
-                  {lista.guardadaId && esCiudadano && (
+                  {lista.guardadaId && (
                     <Button
                       variant="ghost"
                       loading={borrar.isPending}
@@ -406,18 +400,6 @@ export function ListPage() {
           )}
         </div>
       </div>
-
-      <LoginPrompt
-        open={avisarSesion}
-        onOpenChange={setAvisarSesion}
-        icono="bookmark"
-        titulo="Inicia sesión para guardar tu lista"
-        descripcion="Tu lista sigue aquí en este navegador. Con una cuenta la tendrás también en tu próxima sesión y en otros dispositivos."
-        ventajas={[
-          "No tienes que volver a escribir tus medicamentos cada vez.",
-          "Puedes guardar varias listas, por ejemplo una para cada familiar.",
-        ]}
-      />
     </main>
   );
 }

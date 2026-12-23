@@ -792,6 +792,31 @@ describe("API de listas", () => {
           peticiones.push([url, init?.method, init?.body]);
           if (String(url).includes("list-availability"))
             return Response.json({ productos: [], totalFarmacias: 0, farmacias: [] });
+          if (String(url).includes("route-plan"))
+            return Response.json({
+              productos: [],
+              paradas: [
+                {
+                  orden: 1,
+                  farmaciaId: "00000000-0000-0000-0000-0000000000f1",
+                  nombre: "Farmacia 1",
+                  direccion: "Calle 1",
+                  municipio: "Plaza",
+                  telefono: null,
+                  latitud: 23.1,
+                  longitud: -82.4,
+                  distanciaDesdeAnteriorMetros: null,
+                  segundosDesdeAnterior: null,
+                  productos: [],
+                  tambienTiene: [],
+                },
+              ],
+              sinFarmacia: [],
+              distanciaTotalMetros: 0,
+              segundosTotal: null,
+              porCalles: false,
+              trazado: [],
+            });
           return Response.json(lista);
         },
       }),
@@ -801,6 +826,9 @@ describe("API de listas", () => {
       productoIds: [lista.productos[0]!.productoId],
       orden: "COBERTURA",
     });
+    const recorrido = await api.catalogo.recorrido({
+      productoIds: [lista.productos[0]!.productoId],
+    });
     const guardada = await api.cuenta.guardarLista(lista.id, {
       nombre: "Mamá",
       productoIds: [lista.productos[0]!.productoId],
@@ -808,8 +836,10 @@ describe("API de listas", () => {
 
     expect(peticiones.map(([url, metodo]) => [url, metodo])).toEqual([
       ["http://api/api/catalog/list-availability", "POST"],
+      ["http://api/api/catalog/route-plan", "POST"],
       [`http://api/api/account/lists/${lista.id}`, "PUT"],
     ]);
+    expect(recorrido.paradas[0]?.distanciaDesdeAnteriorMetros).toBeNull();
     expect(guardada.productos).toHaveLength(1);
   });
 });

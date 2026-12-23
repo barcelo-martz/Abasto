@@ -15,6 +15,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Abasto.Infrastructure.Persistence.Seed;
 using Abasto.Infrastructure.Recetas;
+using Abasto.Infrastructure.Rutas;
 using Abasto.Application.Common.Abstractions;
 
 LoadEnvFile();
@@ -159,6 +160,18 @@ app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
         "El lector de recetas ({Proveedor}) no responde en {Direccion}. La lectura de recetas por foto dará " +
         "«no disponible» hasta que lo levantes: docker compose -f infra/docker-compose.yml up -d ocr",
         lector.Proveedor, (lector as LectorRecetaExterno)?.Direccion?.ToString() ?? "su dirección configurada");
+}));
+
+// Lo mismo con el motor de rutas: sin él, el recorrido sale en línea recta.
+app.Lifetime.ApplicationStarted.Register(() => _ = Task.Run(async () =>
+{
+    var rutas = app.Services.GetRequiredService<IServicioRutas>();
+    using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+    if (await rutas.EstaDisponibleAsync(limite.Token)) return;
+    app.Logger.LogWarning(
+        "El motor de rutas ({Proveedor}) no responde en {Direccion}. Los recorridos saldrán en línea recta hasta " +
+        "que lo levantes: docker compose -f infra/docker-compose.yml up -d rutas",
+        rutas.Proveedor, (rutas as ServicioRutasOsrm)?.Direccion?.ToString() ?? "su dirección configurada");
 }));
 
 app.Run();

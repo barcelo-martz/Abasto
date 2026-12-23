@@ -56,6 +56,15 @@ export interface CoberturaListaRequest {
   orden?: "COBERTURA" | "DISTANCIA";
 }
 
+export interface RecorridoRequest {
+  /** De 1 a 15 medicamentos. */
+  productoIds: string[];
+  municipioId?: string | null;
+  /** Desde dónde sale la persona; sin ella, el recorrido empieza en la primera parada. */
+  latitud?: number | null;
+  longitud?: number | null;
+}
+
 export interface GuardarListaRequest {
   nombre: string;
   productoIds: string[];

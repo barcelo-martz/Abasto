@@ -31,6 +31,7 @@ import {
   sesionActualDtoSchema,
   alertasSchema,
   coberturaListaDtoSchema,
+  recorridoDtoSchema,
   listaGuardadaDtoSchema,
   listasGuardadasSchema,
   favoritosDtoSchema,
@@ -76,6 +77,7 @@ import {
   type SesionActualDto,
   type AlertaDto,
   type CoberturaListaDto,
+  type RecorridoDto,
   type ListaGuardadaDto,
   type FavoritosDto,
   type ProductoResumenDto,
@@ -103,6 +105,7 @@ import type {
   MarcarAlertasVistasRequest,
   ActualizarPerfilRequest,
   CoberturaListaRequest,
+  RecorridoRequest,
   GuardarListaRequest,
   CambiarEstadoCiudadanoRequest,
   GuardarParametrosRequest,
@@ -180,6 +183,12 @@ export function crearApi(http: ClienteHttp) {
         http.post<CoberturaListaDto>("/api/catalog/list-availability", datos, {
           ...o,
           esquema: coberturaListaDtoSchema,
+        }),
+      /** Las menos farmacias que tienen la lista, en el orden del camino más corto. */
+      recorrido: (datos: RecorridoRequest, o?: OpcionesBasicas) =>
+        http.post<RecorridoDto>("/api/catalog/route-plan", datos, {
+          ...o,
+          esquema: recorridoDtoSchema,
         }),
       /** Lo más consultado últimamente, para empezar la búsqueda. */
       populares: (limite = 8, o?: OpcionesBasicas) =>

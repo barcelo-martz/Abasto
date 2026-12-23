@@ -71,7 +71,22 @@ public sealed class CoberturaListaHandler(IAbastoDbContext db, TimeProvider relo
 
     public async Task<CoberturaListaDto> Handle(CoberturaListaQuery q, CancellationToken ct)
     {
-        var datos = q.Datos;
+        var (productos, cobertura) = await CoberturaFarmacias.CalcularAsync(db, reloj, q.Datos, ct);
+        IOrdenFarmacias orden = q.Datos.Orden == OrdenLista.Distancia ? new OrdenPorDistancia() : new OrdenPorCobertura();
+        return new CoberturaListaDto(productos, cobertura.Count, orden.Ordenar(cobertura).Take(Maximo).ToList());
+    }
+}
+
+/// <summary>
+/// Lo que cada farmacia en servicio tiene de una lista. Lo usan la consulta de la lista (HU-7) y el planificador de
+/// recorrido.
+/// </summary>
+internal static class CoberturaFarmacias
+{
+    /// <returns>Los medicamentos de la lista, en su orden, y las farmacias que tienen al menos uno, sin ordenar.</returns>
+    public static async Task<(IReadOnlyList<ProductoListaDto> Productos, IReadOnlyList<CoberturaFarmaciaDto> Farmacias)>
+        CalcularAsync(IAbastoDbContext db, TimeProvider reloj, CoberturaListaRequest datos, CancellationToken ct)
+    {
         var ids = datos.ProductoIds.Distinct().ToList();
         var hoy = reloj.HoyEnCuba();
         var ahora = reloj.GetUtcNow().UtcDateTime;
@@ -124,16 +139,13 @@ public sealed class CoberturaListaHandler(IAbastoDbContext db, TimeProvider relo
                     .ToList());
         }).ToList();
 
-        IOrdenFarmacias orden = datos.Orden == OrdenLista.Distancia ? new OrdenPorDistancia() : new OrdenPorCobertura();
         var porProducto = conExistencia.GroupBy(e => e.ProductoId).ToDictionary(g => g.Key, g => g.Count());
-        return new CoberturaListaDto(
-            productos
-                .OrderBy(p => ids.IndexOf(p.Id))
-                .Select(p => new ProductoListaDto(
-                    p.Id, p.Nombre, p.Concentracion, p.UnidadInventario, porProducto.GetValueOrDefault(p.Id)))
-                .ToList(),
-            cobertura.Count,
-            orden.Ordenar(cobertura).Take(Maximo).ToList());
+        var lista = productos
+            .OrderBy(p => ids.IndexOf(p.Id))
+            .Select(p => new ProductoListaDto(
+                p.Id, p.Nombre, p.Concentracion, p.UnidadInventario, porProducto.GetValueOrDefault(p.Id)))
+            .ToList();
+        return (lista, cobertura);
     }
 }
 

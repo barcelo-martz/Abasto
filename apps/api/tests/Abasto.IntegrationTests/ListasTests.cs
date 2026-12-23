@@ -1,10 +1,13 @@
 using Abasto.Application.Common.Excepciones;
+using Abasto.Application.Common.Abstractions;
 using Abasto.Application.Features.Catalogo;
 using Abasto.Application.Features.Cuenta;
 using Abasto.Domain.Entities;
 using Abasto.Domain.Enums;
 using Abasto.Infrastructure.Persistence.Seed;
+using Abasto.Infrastructure.Rutas;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using NetTopologySuite.Geometries;
 
 namespace Abasto.IntegrationTests;
@@ -130,6 +133,116 @@ public class ListasTests(BaseDatosFixture bd)
             Cobertura(new CoberturaListaRequest(Enumerable.Range(0, 16).Select(_ => Guid.NewGuid()).ToList())));
         await Assert.ThrowsAsync<ValidationException>(() =>
             Cobertura(new CoberturaListaRequest([Guid.NewGuid()], Orden: OrdenLista.Distancia)));
+    }
+
+    private async Task<RecorridoDto> Recorrido(RecorridoRequest datos, IServicioRutas? rutas = null)
+    {
+        var consulta = new PlanificarRecorridoQuery(datos);
+        await new PlanificarRecorridoValidator().ValidateAndThrowAsync(consulta);
+        await using var db = bd.CrearContexto();
+        return await new PlanificarRecorridoHandler(db, new RelojFijo(Ahora), rutas ?? new ServicioRutasLineaRecta()).Handle(consulta, default);
+    }
+
+    [Fact]
+    public async Task El_recorrido_va_a_una_sola_farmacia_si_alguna_lo_tiene_todo()
+    {
+        var e = await Preparar();
+
+        var r = await Recorrido(new RecorridoRequest(e.Productos, Municipio, 23.10, -82.40));
+
+        var parada = Assert.Single(r.Paradas);
+        Assert.Equal(e.Todas, parada.FarmaciaId);
+        Assert.Equal(1, parada.Orden);
+        Assert.Equal(e.Productos, parada.Productos.Select(p => p.ProductoId));
+        Assert.Empty(parada.TambienTiene);
+        Assert.Empty(r.SinFarmacia);
+        Assert.InRange(r.DistanciaTotalMetros, 10_000, 10_500);
+        Assert.Equal(r.DistanciaTotalMetros, parada.DistanciaDesdeAnteriorMetros);
+    }
+
+    [Fact]
+    public async Task Si_ninguna_lo_tiene_todo_reparte_la_lista_en_el_camino_mas_corto()
+    {
+        var e = await Preparar();
+        await using (var db = bd.CrearContexto())
+            await db.Inventarios.Where(i => i.FarmaciaId == e.Todas && i.ProductoId == e.Productos[2])
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.Cantidad, 0));
+
+        var r = await Recorrido(new RecorridoRequest(e.Productos, Municipio, 23.10, -82.40));
+
+        Assert.Equal([e.Dos, e.Una], r.Paradas.Select(p => p.FarmaciaId));
+        Assert.Equal(e.Productos[..2], r.Paradas[0].Productos.Select(p => p.ProductoId));
+        Assert.Equal([e.Productos[2]], r.Paradas[1].Productos.Select(p => p.ProductoId));
+        Assert.Equal(0, r.Paradas[0].DistanciaDesdeAnteriorMetros!.Value, 1);
+        Assert.InRange(r.DistanciaTotalMetros, 1_000, 1_100);
+
+        // Sin ubicación, el primer tramo no tiene distancia
+        var sinUbicacion = await Recorrido(new RecorridoRequest(e.Productos, Municipio));
+        Assert.Equal(2, sinUbicacion.Paradas.Count);
+        Assert.Null(sinUbicacion.Paradas[0].DistanciaDesdeAnteriorMetros);
+    }
+
+    [Fact]
+    public async Task El_recorrido_avisa_de_lo_que_no_tiene_nadie_y_rechaza_listas_vacias()
+    {
+        var e = await Preparar();
+        await using (var db = bd.CrearContexto())
+            await db.Inventarios.Where(i => i.ProductoId == e.Productos[1])
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.Cantidad, 0));
+
+        var r = await Recorrido(new RecorridoRequest(e.Productos, Otro));
+        var parada = Assert.Single(r.Paradas);
+        Assert.Equal(e.Lejana, parada.FarmaciaId);
+        Assert.Equal([e.Productos[1]], r.SinFarmacia);
+
+        await Assert.ThrowsAsync<ValidationException>(() => Recorrido(new RecorridoRequest([])));
+        await Assert.ThrowsAsync<ValidationException>(() =>
+            Recorrido(new RecorridoRequest([Guid.NewGuid()], Latitud: 23.1)));
+    }
+
+    /// <summary>Un motor de rutas de prueba: ir desde la ubicación a lo que está al este da un gran rodeo.</summary>
+    private sealed class RutasConRodeo : IServicioRutas
+    {
+        public string Proveedor => "PRUEBA";
+
+        private static double Metros(Coordenada a, Coordenada b) =>
+            a.MetrosHasta(b) + (a.Longitud == -82.40 && b.Longitud > -82.405 ? 5_000 : 0);
+
+        public Task<double?[][]?> DistanciasAsync(IReadOnlyList<Coordenada> puntos, CancellationToken ct) =>
+            Task.FromResult<double?[][]?>(
+                puntos.Select(a => puntos.Select(b => (double?)Metros(a, b)).ToArray()).ToArray());
+
+        public Task<CaminoCalles?> CaminoAsync(IReadOnlyList<Coordenada> puntos, CancellationToken ct) =>
+            Task.FromResult<CaminoCalles?>(new CaminoCalles(
+                puntos, puntos.Zip(puntos.Skip(1), (a, b) => new TramoCalles(Metros(a, b), Metros(a, b) / 1.4)).ToList()));
+
+        public Task<bool> EstaDisponibleAsync(CancellationToken ct) => Task.FromResult(true);
+    }
+
+    [Fact]
+    public async Task Con_el_motor_de_rutas_ordena_por_las_calles_y_trae_el_camino()
+    {
+        var e = await Preparar();
+        await using (var db = bd.CrearContexto())
+            await db.Inventarios.Where(i => i.FarmaciaId == e.Todas && i.ProductoId == e.Productos[2])
+                .ExecuteUpdateAsync(s => s.SetProperty(i => i.Cantidad, 0));
+
+        // En línea recta va primero a la que está en el mismo punto; por las calles eso da un rodeo
+        var r = await Recorrido(new RecorridoRequest(e.Productos, Municipio, 23.10, -82.40), new RutasConRodeo());
+
+        Assert.True(r.PorCalles);
+        Assert.Equal([e.Una, e.Dos], r.Paradas.Select(p => p.FarmaciaId));
+        Assert.Equal([e.Productos[2]], r.Paradas[0].Productos.Select(p => p.ProductoId));
+        Assert.Equal(e.Productos[..2], r.Paradas[1].Productos.Select(p => p.ProductoId));
+        Assert.Equal(3, r.Trazado.Count);
+        Assert.Equal(r.Paradas.Sum(p => p.DistanciaDesdeAnteriorMetros!.Value), r.DistanciaTotalMetros, 3);
+        Assert.Equal(r.DistanciaTotalMetros / 1.4, r.SegundosTotal!.Value, 3);
+        Assert.NotNull(r.Paradas[0].SegundosDesdeAnterior);
+
+        var recta = await Recorrido(new RecorridoRequest(e.Productos, Municipio, 23.10, -82.40));
+        Assert.False(recta.PorCalles);
+        Assert.Empty(recta.Trazado);
+        Assert.Null(recta.SegundosTotal);
     }
 
     private async Task<ListaGuardadaDto> Guardar(UsuarioFalso quien, Guid? id, string nombre, params Guid[] productos)

@@ -2,7 +2,7 @@ import { RUTAS } from "@/config/routes";
 import type { ProductoResumenDto } from "@abasto/contracts";
 import { Button, Icon, Skeleton } from "@abasto/ui";
 import { FavoriteButton } from "@/features/favorites";
-import { anadirALista, useListaEnCurso } from "@/features/medicine-list";
+import { AddToListButton } from "@/features/medicine-list";
 import Link from "next/link";
 
 /** Cabecera del medicamento elegido: qué es, en pocas palabras, y el camino a su ficha. */
@@ -15,7 +15,6 @@ export function SelectedProduct({
   paraQueSirve: string | null;
   cargandoGuia: boolean;
 }) {
-  const enLista = useListaEnCurso().medicamentos.some((m) => m.id === p.id);
   return (
     <div className="flex flex-col gap-space-sm">
       <div className="flex flex-col gap-space-sm sm:flex-row sm:items-start sm:justify-between">
@@ -53,21 +52,9 @@ export function SelectedProduct({
         </div>
         <div className="flex shrink-0 flex-wrap gap-space-xs">
           <FavoriteButton tipo="medicamento" id={p.id} nombre={p.nombre} />
-          {enLista ? (
-            <Button asChild variant="tonal" leadingIcon="checklist">
-              <Link href={RUTAS.lista}>En tu lista</Link>
-            </Button>
-          ) : (
-            <Button
-              variant="tonal"
-              leadingIcon="playlist_add"
-              onClick={() =>
-                anadirALista({ id: p.id, nombre: p.nombre, concentracion: p.concentracion })
-              }
-            >
-              Añadir a mi lista
-            </Button>
-          )}
+          <AddToListButton
+            medicamento={{ id: p.id, nombre: p.nombre, concentracion: p.concentracion }}
+          />
           <Button asChild variant="tonal" leadingIcon="description">
             <Link href={RUTAS.guiaDetalle(p.id)}>Ficha completa</Link>
           </Button>

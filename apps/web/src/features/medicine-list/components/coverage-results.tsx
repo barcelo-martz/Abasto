@@ -49,18 +49,32 @@ export function CoverageResults({
   return (
     <section aria-labelledby="titulo-cobertura" className="flex flex-col gap-space-md">
       <div className="rounded-2xl bg-surface-container-lowest p-space-lg shadow-card">
-        <h2 id="titulo-cobertura" className="font-headline-md text-headline-md text-primary">
-          {datos.totalFarmacias === 0
-            ? "Ninguna farmacia tiene algo de tu lista"
-            : completas > 0
-              ? `${completas} ${completas === 1 ? "farmacia lo tiene" : "farmacias lo tienen"} todo`
-              : "Ninguna farmacia lo tiene todo"}
-        </h2>
-        <p className="font-body-md text-body-md text-on-surface-variant">
-          {datos.totalFarmacias === 0
-            ? "Prueba en otro municipio o mira alternativas a cada medicamento."
-            : `${datos.totalFarmacias} ${datos.totalFarmacias === 1 ? "farmacia tiene" : "farmacias tienen"} al menos uno. Primero, las que tienen más.`}
-        </p>
+        <div className="flex flex-col gap-space-sm md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 id="titulo-cobertura" className="font-headline-md text-headline-md text-primary">
+              {datos.totalFarmacias === 0
+                ? "Ninguna farmacia tiene algo de tu lista"
+                : completas > 0
+                  ? `${completas} ${completas === 1 ? "farmacia lo tiene" : "farmacias lo tienen"} todo`
+                  : "Ninguna farmacia lo tiene todo"}
+            </h2>
+            <p className="font-body-md text-body-md text-on-surface-variant">
+              {datos.totalFarmacias === 0
+                ? "Prueba en otro municipio o mira alternativas a cada medicamento."
+                : `${datos.totalFarmacias} ${datos.totalFarmacias === 1 ? "farmacia tiene" : "farmacias tienen"} al menos uno. Primero, las que tienen más.`}
+            </p>
+          </div>
+          {datos.totalFarmacias > 0 && (
+            <Button
+              asChild
+              variant={completas > 0 ? "tonal" : "primary"}
+              leadingIcon="route"
+              className="shrink-0"
+            >
+              <Link href={RUTAS.recorrido}>Planificar recorrido</Link>
+            </Button>
+          )}
+        </div>
         {sinNinguna.length > 0 && (
           <div className="mt-space-sm flex flex-col gap-space-xs rounded-xl bg-out-container p-space-md text-on-out-container">
             <p className="font-label-lg text-label-lg font-semibold">
