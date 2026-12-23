@@ -1,5 +1,5 @@
 "use client";
-import type { ElementType, ReactNode } from "react";
+import { useState, type ElementType, type ReactNode } from "react";
 import { Popover, Switch } from "radix-ui";
 import { cn } from "../../lib/cn";
 import { Icon } from "../icon";
@@ -51,8 +51,10 @@ export function UserMenu({
   tone = "light",
   trigger,
 }: UserMenuProps) {
+  // Controlado para cerrarlo al elegir una opción: con un router de cliente la página no se recarga
+  const [abierto, setAbierto] = useState(false);
   return (
-    <Popover.Root>
+    <Popover.Root open={abierto} onOpenChange={setAbierto}>
       <Popover.Trigger aria-label="Menú de usuario" className="cursor-pointer rounded-full">
         {trigger ?? (
           <span
@@ -97,6 +99,7 @@ export function UserMenu({
                   key={a.href}
                   href={a.href}
                   linkComponent={linkComponent}
+                  onClick={() => setAbierto(false)}
                   className="flex min-h-11 items-center gap-3 rounded-lg px-3 font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-container-low"
                 >
                   <Icon name={a.icon} size={20} className="text-primary-container" />
@@ -130,7 +133,10 @@ export function UserMenu({
               fullWidth
               leadingIcon="logout"
               className="justify-start px-3"
-              onClick={onSignOut}
+              onClick={() => {
+                setAbierto(false);
+                onSignOut?.();
+              }}
             >
               Cerrar sesión
             </Button>
