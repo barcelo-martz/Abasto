@@ -69,3 +69,9 @@ export interface GuardarListaRequest {
   nombre: string;
   productoIds: string[];
 }
+
+export interface CrearAvisoLlegadaRequest {
+  productoId: string;
+  /** Nulo para avisar cuando llegue a cualquier farmacia. */
+  municipioId?: string | null;
+}

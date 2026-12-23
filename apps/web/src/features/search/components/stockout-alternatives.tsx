@@ -1,3 +1,4 @@
+import { ArrivalAlertButton } from "@/features/arrival-alerts";
 import { AlternativeCard, AlternativesWarning } from "@/features/medicines-guide";
 import type { AlternativasDto } from "@abasto/contracts";
 import { Icon } from "@abasto/ui";
@@ -7,10 +8,15 @@ import { Icon } from "@abasto/ui";
  * los sustitutos que sí hay, para no perder el viaje.
  */
 export function StockoutAlternatives({
+  productoId,
+  municipioId,
   producto,
   ambito,
   alternativas,
 }: {
+  productoId: string;
+  /** El municipio consultado; nulo si se buscó en todos. */
+  municipioId: string | null;
   producto: string;
   ambito: string;
   alternativas: AlternativasDto;
@@ -36,6 +42,7 @@ export function StockoutAlternatives({
           </p>
         </div>
       </header>
+      <ArrivalAlertButton productoId={productoId} municipioId={municipioId} ambito={ambito} />
       {hay && (
         <>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

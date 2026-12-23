@@ -2,6 +2,7 @@ using Abasto.Api.Authorization;
 using Abasto.Application.Features.Admin;
 using Abasto.Application.Features.Catalogo;
 using Abasto.Application.Features.Cuenta;
+using Abasto.Application.Features.Notificaciones;
 using Abasto.Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -117,6 +118,52 @@ public class CiudadanosController(ISender mediador) : ControllerBase
     public async Task<IActionResult> BorrarLista(Guid id, CancellationToken ct)
     {
         await mediador.Send(new BorrarListaCommand(id), ct);
+        return NoContent();
+    }
+
+    /// <summary>Los «avísame cuando llegue» del ciudadano: los que esperan y los cumplidos del último mes.</summary>
+    [HttpGet("api/account/arrival-alerts")]
+    [Authorize(Policy = Politicas.Ciudadano)]
+    [ProducesResponseType<IReadOnlyList<AvisoLlegadaDto>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> AvisosLlegada(CancellationToken ct) =>
+        Ok(await mediador.Send(new ListarAvisosLlegadaQuery(), ct));
+
+    /// <summary>Pide un aviso para cuando llegue un medicamento que ahora no hay. Repetirlo devuelve el mismo.</summary>
+    [HttpPost("api/account/arrival-alerts")]
+    [Authorize(Policy = Politicas.Ciudadano)]
+    [ProducesResponseType<AvisoLlegadaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> CrearAvisoLlegada([FromBody] CrearAvisoLlegadaRequest s, CancellationToken ct) =>
+        Ok(await mediador.Send(new CrearAvisoLlegadaCommand(s), ct));
+
+    [HttpDelete("api/account/arrival-alerts/{id:guid}")]
+    [Authorize(Policy = Politicas.Ciudadano)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CancelarAvisoLlegada(Guid id, CancellationToken ct)
+    {
+        await mediador.Send(new CancelarAvisoLlegadaCommand(id), ct);
+        return NoContent();
+    }
+
+    /// <summary>Las notificaciones del ciudadano, como la llegada de un medicamento que esperaba.</summary>
+    [HttpGet("api/account/notifications")]
+    [Authorize(Policy = Politicas.Ciudadano)]
+    [ProducesResponseType<NotificacionesDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Notificaciones(CancellationToken ct) =>
+        Ok(await mediador.Send(new ListarNotificacionesQuery(), ct));
+
+    /// <summary>Marca como leídas las indicadas, o todas si no se indica ninguna.</summary>
+    [HttpPost("api/account/notifications/read")]
+    [Authorize(Policy = Politicas.Ciudadano)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> MarcarNotificacionesLeidas(
+        [FromBody] MarcarNotificacionesLeidasRequest s, CancellationToken ct)
+    {
+        await mediador.Send(new MarcarNotificacionesLeidasCommand(s.Ids), ct);
         return NoContent();
     }
 

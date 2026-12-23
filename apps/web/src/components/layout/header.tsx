@@ -1,9 +1,11 @@
 "use client";
 import { RUTAS } from "@/config/routes";
+import { NotificationsBell } from "@/features/arrival-alerts";
 import { empezarLista } from "@/features/medicine-list";
 import { api } from "@/lib/api";
 import { limpiarSesion, useSesion } from "@/lib/session";
-import { Button, cn, Icon, NotificationsMenu, PortalHeader, UserMenu } from "@abasto/ui";
+import { Button, cn, Icon, PortalHeader, UserMenu } from "@abasto/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { GuestMenu } from "./guest-menu";
@@ -12,6 +14,7 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const sesion = useSesion();
+  const queryClient = useQueryClient();
   const enlaces = [
     { href: RUTAS.buscar, label: "Medicamentos" },
     { href: RUTAS.farmacias, label: "Farmacias" },
@@ -33,6 +36,8 @@ export function Header() {
     limpiarSesion();
     // Mi lista es de la cuenta: no se queda en el navegador para quien venga después
     empezarLista();
+    // Lo de la cuenta (avisos, notificaciones, favoritos) no debe verlo quien entre después
+    queryClient.removeQueries({ queryKey: ["cuenta"] });
     router.push(RUTAS.login);
     router.refresh();
   }
@@ -63,6 +68,7 @@ export function Header() {
                   { label: "Mi cuenta", icon: "person", href: RUTAS.cuenta },
                   { label: "Mi lista", icon: "checklist", href: RUTAS.lista },
                   { label: "Planificar recorrido", icon: "route", href: RUTAS.recorrido },
+                  { label: "Mis avisos", icon: "notifications_active", href: RUTAS.avisos },
                   { label: "Favoritos", icon: "favorite", href: RUTAS.favoritos },
                 ]}
                 trigger={
@@ -104,7 +110,7 @@ export function Header() {
             )}
           </div>
         )}
-        notifications={(tone) => <NotificationsMenu items={[]} unreadCount={0} tone={tone} />}
+        notifications={(tone) => <NotificationsBell tone={tone} />}
       />
     </>
   );

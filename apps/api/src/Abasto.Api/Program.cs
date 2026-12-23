@@ -29,6 +29,7 @@ builder.Services.AddAutenticacionJwt(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ManejadorExcepciones>();
 builder.Services.AddHostedService<RevisionAlertas>();
+builder.Services.AddHostedService<RevisionAvisosLlegada>();
 builder.Services.AddRateLimiter(options =>
 {
     // «Contáctenos» no exige cuenta: cada dirección puede enviar pocos mensajes seguidos
